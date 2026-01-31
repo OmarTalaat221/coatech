@@ -130,7 +130,7 @@ export default function UserForm({
       for (const [field, label] of Object.entries(requiredFields)) {
         if (!formData[field]) {
           toast.warn(`Please fill in ${label} field`);
-          return;
+          return; 
         }
       }
     }
