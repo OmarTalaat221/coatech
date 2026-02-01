@@ -1,4 +1,4 @@
-// 'use client';
+'use client';
 
 // import dynamic from 'next/dynamic';
 // import PagesBanner from "@/components/PagesBanner/PagesBanner";
@@ -8,11 +8,12 @@
 //   { ssr: false }
 // );
 
-// export default function Page() {
-//   return (
-//     <div>
-//       <PagesBanner title="Catalog Viewer" />
-//       <FlipbookViewer pdfUrl="/BOOKCOATECH.pdf" />
-//     </div>
-//   );
-// }
+export default function Page() {
+  return null
+  // return (
+  //   <div>
+  //     <PagesBanner title="Catalog Viewer" />
+  //     <FlipbookViewer pdfUrl="/BOOKCOATECH.pdf" />
+  //   </div>
+  // );
+}
