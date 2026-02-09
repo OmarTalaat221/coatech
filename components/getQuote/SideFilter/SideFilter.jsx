@@ -45,20 +45,26 @@ export default function SideFilter({
         if (!uniqueSubcategories[product.product_category]) {
           uniqueSubcategories[product.product_category] = new Set();
         }
-        if (product.product_sub_category && 
-            product.product_sub_category !== "0" && 
-            product.product_sub_category !== "" && 
-            product.product_sub_category !== null) {
-          uniqueSubcategories[product.product_category].add(product?.product_sub_category);
+        if (
+          product.product_sub_category &&
+          product.product_sub_category !== "0" &&
+          product.product_sub_category !== "" &&
+          product.product_sub_category !== null
+        ) {
+          uniqueSubcategories[product.product_category].add(
+            product?.product_sub_category
+          );
         }
       });
 
       const updatedCategories = categories.map((category) => ({
         ...category,
-        subcategories: Array.from(uniqueSubcategories[category.id] || []).map((sub) => ({
-          id: sub,
-          label: sub,
-        })),
+        subcategories: Array.from(uniqueSubcategories[category.id] || []).map(
+          (sub) => ({
+            id: sub,
+            label: sub,
+          })
+        ),
       }));
 
       setCategories(updatedCategories);
@@ -77,7 +83,9 @@ export default function SideFilter({
       setOpenDropdownId(categoryId);
       setSelectedCategory(categoryId);
       setSelectedProduct(null);
-      const filteredProducts = initialBanel.filter((product) => product?.product_category === categoryId);
+      const filteredProducts = initialBanel.filter(
+        (product) => product?.product_category === categoryId
+      );
       setAllBanels(filteredProducts);
     }
   }
@@ -88,7 +96,7 @@ export default function SideFilter({
       setSelectedProduct(null);
       const filteredProducts = initialBanel.filter(
         (product) =>
-          product?.product_category === categoryId && 
+          product?.product_category === categoryId &&
           product?.product_sub_category === subcategoryId
       );
       setAllBanels(filteredProducts);
@@ -174,7 +182,7 @@ export default function SideFilter({
                     <input
                       type="radio"
                       checked={selectedCategory === category.id}
-                      onChange={() => {}}
+                      // onChange={() => {}}
                       className="accent-blue-500 w-4 h-4"
                       onClick={(e) => e.stopPropagation()}
                     />
@@ -188,87 +196,114 @@ export default function SideFilter({
                 </label>
               </div>
 
-              {(openDropdownId === category.id &&
+              {openDropdownId === category.id &&
                 (category.subcategories?.length > 0 ||
                   initialBanel.some(
                     (product) =>
                       product.product_category === category.id &&
                       (!selectedSubcategory ||
                         product.product_sub_category === selectedSubcategory)
-                  ))) && (
-                <div className="pl-4 mt-3">
-                  {category?.subcategories?.length > 0 && 
-                   category.subcategories.some(sub => 
-                     sub.id && sub.id !== "0" && sub.id !== "" && sub.id !== null
-                   ) && (
-                    <div className="flex flex-col gap-1">
-                      <div 
-                        className="flex items-center justify-between py-2 px-2 cursor-pointer hover:bg-gray-50 rounded-lg"
-                        onClick={() => setIsSubcategoryOpen(!isSubcategoryOpen)}
-                      >
-                        <span className="text-sm font-medium text-gray-700">Subcategories</span>
-                        <IoChevronDownOutline
-                          className={`transition-transform duration-200 ${
-                            isSubcategoryOpen ? "rotate-180" : ""
-                          }`}
-                        />
-                      </div>
-                      {isSubcategoryOpen && (
-                        <div className="flex flex-col gap-1 py-2 max-h-[140px] overflow-y-auto bg-gray-50 rounded-lg px-2 mb-3">
-                          {category.subcategories
-                            .filter(sub => sub.id && sub.id !== "0" && sub.id !== "" && sub.id !== null)
-                            .map((subcategory) => (
-                              <div
-                              key={`${category.id}-${subcategory.id}`}
-                                onClick={() => handleSubcategoryClick(category.id, subcategory.id)}
-                                className={`py-1.5 px-2 text-sm cursor-pointer rounded-md transition-all duration-200 ${
-                                  selectedSubcategory === subcategory.id
-                                    ? "bg-blue-100 text-blue-700 font-medium"
-                                    : "text-gray-600 hover:bg-white"
-                                }`}
-                              >
-                                {subcategory.label}
-                              </div>
-                            ))}
+                  )) && (
+                  <div className="pl-4 mt-3">
+                    {category?.subcategories?.length > 0 &&
+                      category.subcategories.some(
+                        (sub) =>
+                          sub.id &&
+                          sub.id !== "0" &&
+                          sub.id !== "" &&
+                          sub.id !== null
+                      ) && (
+                        <div className="flex flex-col gap-1">
+                          <div
+                            className="flex items-center justify-between py-2 px-2 cursor-pointer hover:bg-gray-50 rounded-lg"
+                            onClick={() =>
+                              setIsSubcategoryOpen(!isSubcategoryOpen)
+                            }
+                          >
+                            <span className="text-sm font-medium text-gray-700">
+                              Subcategories
+                            </span>
+                            <IoChevronDownOutline
+                              className={`transition-transform duration-200 ${
+                                isSubcategoryOpen ? "rotate-180" : ""
+                              }`}
+                            />
+                          </div>
+                          {isSubcategoryOpen && (
+                            <div className="flex flex-col gap-1 py-2 max-h-[140px] overflow-y-auto bg-gray-50 rounded-lg px-2 mb-3">
+                              {category.subcategories
+                                .filter(
+                                  (sub) =>
+                                    sub.id &&
+                                    sub.id !== "0" &&
+                                    sub.id !== "" &&
+                                    sub.id !== null
+                                )
+                                .map((subcategory) => (
+                                  <div
+                                    key={`${category.id}-${subcategory.id}`}
+                                    onClick={() =>
+                                      handleSubcategoryClick(
+                                        category.id,
+                                        subcategory.id
+                                      )
+                                    }
+                                    className={`py-1.5 px-2 text-sm cursor-pointer rounded-md transition-all duration-200 ${
+                                      selectedSubcategory === subcategory.id
+                                        ? "bg-blue-100 text-blue-700 font-medium"
+                                        : "text-gray-600 hover:bg-white"
+                                    }`}
+                                  >
+                                    {subcategory.label}
+                                  </div>
+                                ))}
+                            </div>
+                          )}
                         </div>
                       )}
-                    </div>
-                  )}
 
-                  {/* Products section */}
-                  <div className="max-h-[200px] mt-3 overflow-y-auto border border-gray-100 rounded-lg bg-white">
-                    {initialBanel
-                      ?.filter(
-                        (product) =>
-                          product.product_category === category.id &&
-                          (!selectedSubcategory ||
-                            (product.product_sub_category && 
-                             product.product_sub_category !== "0" && 
-                             product.product_sub_category !== "" && 
-                             product.product_sub_category !== null && 
-                             product.product_sub_category === selectedSubcategory))
-                      )
-                      .sort((a, b) => {
-                        const numA = parseInt(a.product_name.match(/\d+$/)?.[0] || "0", 10);
-                        const numB = parseInt(b.product_name.match(/\d+$/)?.[0] || "0", 10);
-                        return numA - numB;
-                      })
-                      .map((product) => (
-                        <div
-                          onClick={() => handleProductClick(product)}
-                          key={product.id}
-                          className={`py-2.5 px-3 text-sm cursor-pointer transition-all duration-200 border-b border-gray-100 last:border-b-0 ${
-                            selectedProduct?.product_id === product?.product_id
-                              ? "bg-blue-600 text-white"
-                              : "text-gray-600 hover:bg-gray-50"
-                          }`}
-                        >
-                          {product.product_name}
-                        </div>
-                      ))}
+                    {/* Products section */}
+                    <div className="max-h-[200px] mt-3 overflow-y-auto border border-gray-100 rounded-lg bg-white">
+                      {initialBanel
+                        ?.filter(
+                          (product) =>
+                            product.product_category === category.id &&
+                            (!selectedSubcategory ||
+                              (product.product_sub_category &&
+                                product.product_sub_category !== "0" &&
+                                product.product_sub_category !== "" &&
+                                product.product_sub_category !== null &&
+                                product.product_sub_category ===
+                                  selectedSubcategory))
+                        )
+                        .sort((a, b) => {
+                          const numA = parseInt(
+                            a.product_name.match(/\d+$/)?.[0] || "0",
+                            10
+                          );
+                          const numB = parseInt(
+                            b.product_name.match(/\d+$/)?.[0] || "0",
+                            10
+                          );
+                          return numA - numB;
+                        })
+                        .map((product) => (
+                          <div
+                            onClick={() => handleProductClick(product)}
+                            key={product.id}
+                            className={`py-2.5 px-3 text-sm cursor-pointer transition-all duration-200 border-b border-gray-100 last:border-b-0 ${
+                              selectedProduct?.product_id ===
+                              product?.product_id
+                                ? "bg-blue-600 text-white"
+                                : "text-gray-600 hover:bg-gray-50"
+                            }`}
+                          >
+                            {product.product_name}
+                          </div>
+                        ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
             </div>
           ))}
         </div>

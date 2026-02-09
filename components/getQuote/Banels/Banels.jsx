@@ -32,7 +32,7 @@ export default function Banels({ activeStep, setActiveStep }) {
   });
   const [selectedData, setSelectedData] = useState({});
   const [selectedColor, setSelectedColor] = useState("all");
-  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedCategory, setSelectedCategory] = useState("RAL");
   const [searchValue, setSearchValue] = useState("");
   const [debouncedSearch, setDebounceSearch] = useState("");
   const [searchCodeValue, setSearchCodeValue] = useState("");
@@ -40,7 +40,7 @@ export default function Banels({ activeStep, setActiveStep }) {
   const [userFormModal, setUserFormModal] = useState(false);
   const [openFilterSidebar, setOpenFilterSidebar] = useState(false);
   const [submittedItems, setSubmittedItems] = useState([]);
-  const {setCart , cart} = useCartHook();
+  const { setCart, cart } = useCartHook();
   const [visibleCount, setVisibleCount] = useState(8); // initial batch size
 
   useEffect(() => {
@@ -55,21 +55,22 @@ export default function Banels({ activeStep, setActiveStep }) {
   useEffect(() => {
     const keyword = searchValue?.toLowerCase();
     let filtered = products?.data || [];
-  
+
     if (selectedColor !== "all") {
       filtered = filtered.filter(
         (item) =>
           item?.product_color?.toLowerCase() === selectedColor.toLowerCase()
       );
     }
-  
+
     if (selectedCategory !== "all") {
       filtered = filtered.filter(
         (item) =>
-          item?.product_category?.toLowerCase() === selectedCategory.toLowerCase()
+          item?.product_category?.toLowerCase() ===
+          selectedCategory.toLowerCase()
       );
     }
-  
+
     if (searchCodeValue) {
       filtered = filtered.filter((item) =>
         item?.product_name
@@ -77,7 +78,7 @@ export default function Banels({ activeStep, setActiveStep }) {
           .includes(searchCodeValue.toLowerCase())
       );
     }
-  
+
     if (keyword) {
       filtered = filtered.filter(
         (item) =>
@@ -86,26 +87,18 @@ export default function Banels({ activeStep, setActiveStep }) {
           item.product_category?.toLowerCase().includes(keyword)
       );
     }
-  
+
     setFilteredData(filtered);
     setAllBanels(filtered);
-  }, [
-    searchValue,
-    selectedColor,
-    selectedCategory,
-    products,
-    searchCodeValue,
-  ]);
+  }, [searchValue, selectedColor, selectedCategory, products, searchCodeValue]);
 
-  
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebounceSearch(searchValue);
     }, 500);
-  
+
     return () => clearTimeout(timer);
   }, [searchValue]);
-  
 
   const handleAddToCart = (item, e) => {
     e.stopPropagation();
@@ -132,10 +125,14 @@ export default function Banels({ activeStep, setActiveStep }) {
     <div className="flex flex-col gap-4 my-6">
       <div className="flex justify-end !me-3 items-center">
         <div className="flex gap-3 items-center">
-
-          <div onClick={() =>setActiveStep(1)} className="relative shadow w-[30px] h-[30px] !right-0 flex justify-center items-center rounded-full">
+          <div
+            onClick={() => setActiveStep(1)}
+            className="relative shadow w-[30px] h-[30px] !right-0 flex justify-center items-center rounded-full"
+          >
             <FaCartPlus className="text-xl text-gray-600" />
-            <div className="absolute -top-3 -right-3 bg-blue-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full">{cart?.length >0 ? cart?.length : 0}</div>
+            <div className="absolute -top-3 -right-3 bg-blue-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full">
+              {cart?.length > 0 ? cart?.length : 0}
+            </div>
           </div>
         </div>
       </div>
@@ -173,7 +170,7 @@ export default function Banels({ activeStep, setActiveStep }) {
             hasMore={visibleCount < allBanels.length}
             loader={<Spin size="large" />}
             endMessage={
-              <p style={{ textAlign: 'center' }}>
+              <p style={{ textAlign: "center" }}>
                 <b>Yay! You have seen it all</b>
               </p>
             }
@@ -189,51 +186,47 @@ export default function Banels({ activeStep, setActiveStep }) {
               </div>
             ) : allBanels?.length ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 mt-4 gap-4">
-                {allBanels
-                  .slice(0, visibleCount)
-                  .map((item) => (
+                {allBanels.slice(0, visibleCount).map((item) => (
+                  <div
+                    key={item.product_id}
+                    onClick={() => {
+                      setSelectedData(item);
+                      setOpenModal(true);
+                    }}
+                    className="rounded-xl overflow-hidden cursor-pointer transition-all shadow-lg p-4 relative group"
+                  >
                     <div
-                      key={item.product_id}
-                      onClick={() => {
-                        setSelectedData(item);
-                        setOpenModal(true);
-                      }}
-                      className="rounded-xl overflow-hidden cursor-pointer transition-all shadow-lg p-4 relative group"
+                      onClick={(e) => handleAddToCart(item, e)}
+                      className="absolute top-2 right-2 bg-white p-2 rounded-full shadow-md hover:bg-blue-50 z-10"
                     >
-                      <div
-                        onClick={(e) => handleAddToCart(item, e)}
-                        className="absolute top-2 right-2 bg-white p-2 rounded-full shadow-md hover:bg-blue-50 z-10"
-                      >
-                        <div className="relative flex justify-center items-center">
-                          <FaCartPlus className="text-xl text-gray-600" />
-                          {cart.find(
-                            (c) => c.id === item.product_id
-                          ) && (
-                            <span className="absolute -top-3 -right-3 bg-blue-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full">
-                              {
-                                1
-                                // cartItems.find(
-                                //   (c) => c.id === item.product_id
-                                // )?.quantity
-                              }
-                            </span>
-                          )}
-                        </div>
+                      <div className="relative flex justify-center items-center">
+                        <FaCartPlus className="text-xl text-gray-600" />
+                        {cart.find((c) => c.id === item.product_id) && (
+                          <span className="absolute -top-3 -right-3 bg-blue-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full">
+                            {
+                              1
+                              // cartItems.find(
+                              //   (c) => c.id === item.product_id
+                              // )?.quantity
+                            }
+                          </span>
+                        )}
                       </div>
-                      <LazyLoadImage
-                        effect="blur"
-                        src={item.product_image}
-                        alt={item.product_name}
-                        className="w-full h-48 object-contain flex mx-auto flex justify-center items-center rounded-md mb-3"
-                      />
-                      <p className="font-semibold text-gray-900 text-center">
-                        {item.product_name}
-                      </p>
-                      <p className="text-gray-400 text-sm text-center">
-                        {item.product_category}
-                      </p>
                     </div>
-                  ))}
+                    <LazyLoadImage
+                      effect="blur"
+                      src={item.product_image}
+                      alt={item.product_name}
+                      className="w-full h-48 object-contain flex mx-auto justify-center items-center rounded-md mb-3"
+                    />
+                    <p className="font-semibold text-gray-900 text-center">
+                      {item.product_name}
+                    </p>
+                    <p className="text-gray-400 text-sm text-center">
+                      {item.product_category}
+                    </p>
+                  </div>
+                ))}
               </div>
             ) : (
               <p className="text-xl flex justify-center items-center font-semibold">
@@ -243,7 +236,6 @@ export default function Banels({ activeStep, setActiveStep }) {
           </InfiniteScroll>
         </div>
       </div>
-
 
       <BannelModal
         allBanels={allBanels}
@@ -267,17 +259,17 @@ export default function Banels({ activeStep, setActiveStep }) {
         open={openFilterSidebar}
         width={250}
       >
-       <SideFilter
-              initialBanel={initialBanel}
-              setAllBanels={setAllBanels}
-              allBanels={allBanels}
-              selectedColor={selectedColor}
-              setSelectedColor={setSelectedColor}
-              selectedCategory={selectedCategory}
-              setSelectedCategory={setSelectedCategory}
-              setSearchCodeValue={setSearchCodeValue}
-              searchCodeValue={searchCodeValue}
-            />
+        <SideFilter
+          initialBanel={initialBanel}
+          setAllBanels={setAllBanels}
+          allBanels={allBanels}
+          selectedColor={selectedColor}
+          setSelectedColor={setSelectedColor}
+          selectedCategory={selectedCategory}
+          setSelectedCategory={setSelectedCategory}
+          setSearchCodeValue={setSearchCodeValue}
+          searchCodeValue={searchCodeValue}
+        />
       </Drawer>
 
       <UserForm

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   ChevronDown,
   Building2,
@@ -13,9 +13,15 @@ import {
   Mail,
   Printer,
   Link,
+  Upload,
+  FileText,
+  CheckCircle,
+  Loader2,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Swal from "sweetalert2";
+import axios from "axios";
+import { base_url } from "../../components/base_url/base_url";
 
 export default function DistributorRegistration() {
   const [formData, setFormData] = useState({
@@ -28,11 +34,44 @@ export default function DistributorRegistration() {
     industry: "",
     otherBrands: "",
     targetRegion: "",
+    "contact-number": "",
+    Email: "",
+    fax: "",
+    "website-url": "",
+    "contact-name": "",
+    title: "",
+    other: "",
+    bankingreference: "",
+    tradeRef: "",
+    "number-of-employees": "",
+    numberOfSales: "",
+    username: "",
+    manufacturers: "",
+    "product-type": "",
+    segment: "",
+    analysis: "",
+    powder: "",
+    password: "",
+    "conf-password": "",
+    supplyRegionsAndBrands: "",
   });
+
+  // ---------- file state ----------
+  const [companyFile, setCompanyFile] = useState(null);
+  const [taxFile, setTaxFile] = useState(null);
+  const [companyFileUrl, setCompanyFileUrl] = useState("");
+  const [taxFileUrl, setTaxFileUrl] = useState("");
+  const [uploadingCompany, setUploadingCompany] = useState(false);
+  const [uploadingTax, setUploadingTax] = useState(false);
+
+  const companyFileRef = useRef(null);
+  const taxFileRef = useRef(null);
 
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
-  // Authentication check
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // ---------- auth check ----------
   useEffect(() => {
     if (typeof window !== "undefined") {
       if (
@@ -44,13 +83,11 @@ export default function DistributorRegistration() {
           text: "You need to be logged in to access the distributor registration page",
           icon: "warning",
           confirmButtonText: "Login Now",
-        }).then((result) => {
+        }).then(() => {
           router.push("/login");
         });
       } else {
-        setTimeout(() => {
-          setIsLoading(false);
-        }, 1000);
+        setTimeout(() => setIsLoading(false), 1000);
       }
     }
   }, [router]);
@@ -62,10 +99,194 @@ export default function DistributorRegistration() {
     setIsVisible(true);
   }, []);
 
+  // ---------- helpers ----------
   const handleInputChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
+  const getToken = () =>
+    typeof window !== "undefined" ? window.localStorage.getItem("token") : "";
+
+  // ---------- PDF uploader ----------
+  const uploadPdf = async (file, setUploading, setUrl) => {
+    if (!file) return "";
+
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file_attachment", file);
+
+      const res = await axios.post(`${base_url}user/pdf_uploader.php`, fd, {
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+        },
+      });
+
+      if (res.data?.status == "success") {
+        setUrl(res.data.message);
+        Swal.fire({
+          toast: true,
+          position: "top-end",
+          icon: "success",
+          title: `${file.name} uploaded successfully`,
+          showConfirmButton: false,
+          timer: 2000,
+        });
+        return res.data.message;
+      } else {
+        throw new Error(res.data?.message || "Upload failed");
+      }
+    } catch (err) {
+      console.error("PDF upload error:", err);
+      Swal.fire({
+        icon: "error",
+        title: "Upload Failed",
+        text: err.message || "Could not upload file",
+      });
+      return "";
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleCompanyFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCompanyFile(file);
+    await uploadPdf(file, setUploadingCompany, setCompanyFileUrl);
+  };
+
+  const handleTaxFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setTaxFile(file);
+    await uploadPdf(file, setUploadingTax, setTaxFileUrl);
+  };
+
+  // ---------- form submit ----------
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    // basic validation
+    if (!formData.companyName.trim()) {
+      Swal.fire("Validation", "Company Name is required", "warning");
+      return;
+    }
+    if (!formData.username.trim()) {
+      Swal.fire("Validation", "Username is required", "warning");
+      return;
+    }
+    if (!formData.password) {
+      Swal.fire("Validation", "Password is required", "warning");
+      return;
+    }
+    if (formData.password !== formData["conf-password"]) {
+      Swal.fire("Validation", "Passwords do not match", "warning");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      // upload any files that haven't been uploaded yet
+      let companyPath = companyFileUrl;
+      let taxPath = taxFileUrl;
+
+      if (companyFile && !companyFileUrl) {
+        companyPath = await uploadPdf(
+          companyFile,
+          setUploadingCompany,
+          setCompanyFileUrl
+        );
+      }
+      if (taxFile && !taxFileUrl) {
+        taxPath = await uploadPdf(taxFile, setUploadingTax, setTaxFileUrl);
+      }
+
+      // map to API payload
+      const payload = {
+        company_name: formData.companyName,
+        foundation_year: formData.foundationYear,
+        central_office_address: formData.address,
+        city: formData.city,
+        country: formData.country,
+
+        contact_number: formData["contact-number"],
+        email: formData.Email,
+        fax_number: formData.fax,
+        website_url: formData["website-url"],
+
+        contact_name: formData["contact-name"],
+        title: formData.title,
+
+        other_regional_offices: formData.other,
+        banking_reference: formData.bankingreference,
+        trade_references: formData.tradeRef,
+
+        number_of_employees: formData["number-of-employees"],
+        number_of_sales_reps: formData.numberOfSales,
+
+        username: formData.username,
+        password: formData.password,
+
+        industry_field: formData.industry,
+        company_turnover: formData.turnover,
+
+        other_brands_supplied: formData.otherBrands,
+        supply_regions_and_brands: formData.supplyRegionsAndBrands,
+        target_supply_regions: formData.targetRegion,
+        target_markets: formData.targetRegion,
+
+        manufacturers_carried: formData.manufacturers,
+        product_types_supplied: formData["product-type"],
+
+        market_segment_size: formData.segment,
+        competition_analysis: formData.analysis,
+
+        powder_coatings_experience: formData.powder,
+
+        company_registration_papers: companyPath,
+        tax_registration_file: taxPath,
+      };
+
+      const res = await axios.post(
+        `${base_url}user/distributors/add_distributor.php`,
+        payload,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${getToken()}`,
+          },
+        }
+      );
+
+      if (res.data?.status == "success") {
+        Swal.fire({
+          icon: "success",
+          title: "Registration Submitted!",
+          text:
+            res.data?.message ||
+            "Your distributor application has been submitted successfully.",
+          confirmButtonText: "OK",
+        }).then(() => {
+          router.push("/");
+        });
+      } else {
+        throw new Error(res.data?.message || "Submission failed");
+      }
+    } catch (err) {
+      console.error("Submit error:", err);
+      Swal.fire({
+        icon: "error",
+        title: "Submission Failed",
+        text: err.message || "Something went wrong. Please try again.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // ---------- static data ----------
   const countries = [
     "United States",
     "Canada",
@@ -79,6 +300,13 @@ export default function DistributorRegistration() {
     "Japan",
     "China",
     "India",
+    "Egypt",
+    "Saudi Arabia",
+    "UAE",
+    "Turkey",
+    "South Africa",
+    "Brazil",
+    "Mexico",
   ];
 
   const industries = [
@@ -92,8 +320,10 @@ export default function DistributorRegistration() {
     "Architecture",
     "Oil & Gas",
     "Manufacturing",
+    "Powder Coatings & Industrial Chemicals",
   ];
 
+  // ---------- loading screen ----------
   if (isLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-red-50 via-pink-50 to-red-100">
@@ -129,14 +359,14 @@ export default function DistributorRegistration() {
     );
   }
 
+  // ---------- shared input classes ----------
+  const inputClass =
+    "w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300";
+
+  // ---------- render ----------
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 p-4 md:p-8">
-      {/* Animated background elements */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        {/* <div className="absolute -top-40 -right-40 w-80 h-80 bg-blue-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-pulse"></div> */}
-        {/* <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-purple-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-pulse delay-1000"></div> */}
-        {/* <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-60 h-60 bg-indigo-200 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-pulse delay-500"></div> */}
-      </div>
+      <div className="fixed inset-0 overflow-hidden pointer-events-none" />
 
       <div
         className={`max-w-6xl mx-auto transition-all duration-1000 ${
@@ -148,24 +378,24 @@ export default function DistributorRegistration() {
           <h1 className="text-5xl md:text-6xl font-bold bg-gradient-to-r from-slate-800 via-blue-800 to-indigo-800 bg-clip-text text-transparent mb-4 animate-fade-in">
             Distributor Registration
           </h1>
-          <div className="w-24 h-1 bg-gradient-to-r from-blue-500 to-indigo-600 mx-auto rounded-full transform scale-x-0 animate-scale-x"></div>
+          <div className="w-24 h-1 bg-gradient-to-r from-blue-500 to-indigo-600 mx-auto rounded-full transform scale-x-0 animate-scale-x" />
           <p className="text-slate-600 mt-6 text-lg max-w-2xl mx-auto opacity-0 animate-fade-in-delay">
             Join our network of premium coating solution distributors worldwide
           </p>
         </div>
 
-        {/* Form Container */}
-        <div className="bg-white/80 backdrop-blur-lg rounded-3xl shadow-2xl border border-white/20 p-8 md:p-12 transform hover:scale-[1.01] transition-all duration-500">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-12">
-            {/* Left Column */}
-            <div className="space-y-8">
-              {/* Company Name */}
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  <Building2 className="w-5 h-5 mr-2 text-blue-600" />
-                  Company Name
-                </label>
-                <div className="relative">
+        {/* Form */}
+        <form onSubmit={handleSubmit}>
+          <div className="bg-white/80 backdrop-blur-lg rounded-3xl shadow-2xl border border-white/20 p-8 md:p-12 transform hover:scale-[1.01] transition-all duration-500">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-12">
+              {/* =================== LEFT COLUMN =================== */}
+              <div className="space-y-8">
+                {/* Company Name */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <Building2 className="w-5 h-5 mr-2 text-blue-600" />
+                    Company Name <span className="text-red-500 ml-1">*</span>
+                  </label>
                   <input
                     type="text"
                     value={formData.companyName}
@@ -174,19 +404,17 @@ export default function DistributorRegistration() {
                     }
                     onFocus={() => setFocusedField("companyName")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    className={inputClass}
                     placeholder="Enter your company name"
                   />
                 </div>
-              </div>
 
-              {/* Foundation Year */}
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  <Calendar className="w-5 h-5 mr-2 text-blue-600" />
-                  Foundation Year
-                </label>
-                <div className="relative">
+                {/* Foundation Year */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <Calendar className="w-5 h-5 mr-2 text-blue-600" />
+                    Foundation Year
+                  </label>
                   <input
                     type="number"
                     value={formData.foundationYear}
@@ -195,19 +423,17 @@ export default function DistributorRegistration() {
                     }
                     onFocus={() => setFocusedField("foundationYear")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    className={inputClass}
                     placeholder="e.g., 2020"
                   />
                 </div>
-              </div>
 
-              {/* Central Office Address */}
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  <MapPin className="w-5 h-5 mr-2 text-blue-600" />
-                  Central Office Address
-                </label>
-                <div className="relative">
+                {/* Central Office Address */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <MapPin className="w-5 h-5 mr-2 text-blue-600" />
+                    Central Office Address
+                  </label>
                   <textarea
                     value={formData.address}
                     onChange={(e) =>
@@ -216,64 +442,61 @@ export default function DistributorRegistration() {
                     onFocus={() => setFocusedField("address")}
                     onBlur={() => setFocusedField("")}
                     rows="3"
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300 resize-none"
+                    className={`${inputClass} resize-none`}
                     placeholder="Enter your complete address"
                   />
                 </div>
-              </div>
 
-              {/* City */}
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  <MapPin className="w-5 h-5 mr-2 text-blue-600" />
-                  City
-                </label>
-                <div className="relative">
+                {/* City */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <MapPin className="w-5 h-5 mr-2 text-blue-600" />
+                    City
+                  </label>
                   <input
                     type="text"
                     value={formData.city}
                     onChange={(e) => handleInputChange("city", e.target.value)}
                     onFocus={() => setFocusedField("city")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    className={inputClass}
                     placeholder="Enter your city"
                   />
                 </div>
-              </div>
 
-              {/* Country */}
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  <Globe className="w-5 h-5 mr-2 text-blue-600" />
-                  Country
-                </label>
-                <div className="relative">
-                  <select
-                    value={formData.country}
-                    onChange={(e) =>
-                      handleInputChange("country", e.target.value)
-                    }
-                    onFocus={() => setFocusedField("country")}
-                    onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg appearance-none cursor-pointer hover:border-slate-300"
-                  >
-                    <option value="">Choose a Country</option>
-                    {countries.map((country) => (
-                      <option key={country} value={country}>
-                        {country}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
+                {/* Country */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <Globe className="w-5 h-5 mr-2 text-blue-600" />
+                    Country
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={formData.country}
+                      onChange={(e) =>
+                        handleInputChange("country", e.target.value)
+                      }
+                      onFocus={() => setFocusedField("country")}
+                      onBlur={() => setFocusedField("")}
+                      className={`${inputClass} appearance-none cursor-pointer`}
+                    >
+                      <option value="">Choose a Country</option>
+                      {countries.map((country) => (
+                        <option key={country} value={country}>
+                          {country}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
+                  </div>
                 </div>
-              </div>
 
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  <Phone className="w-5 h-5 mr-2 text-blue-600" />
-                  Contact Number
-                </label>
-                <div className="relative">
+                {/* Contact Number */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <Phone className="w-5 h-5 mr-2 text-blue-600" />
+                    Contact Number
+                  </label>
                   <input
                     type="text"
                     value={formData["contact-number"]}
@@ -282,51 +505,51 @@ export default function DistributorRegistration() {
                     }
                     onFocus={() => setFocusedField("contact-number")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    className={inputClass}
                     placeholder="Enter your contact number"
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  <Mail className="w-5 h-5 mr-2 text-blue-600" />
-                  E-mail Address
-                </label>
-                <div className="relative">
+
+                {/* Email */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <Mail className="w-5 h-5 mr-2 text-blue-600" />
+                    E-mail Address
+                  </label>
                   <input
-                    type="text"
-                    value={formData["Email"]}
+                    type="email"
+                    value={formData.Email}
                     onChange={(e) => handleInputChange("Email", e.target.value)}
                     onFocus={() => setFocusedField("Email")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    className={inputClass}
                     placeholder="Enter your Email"
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  <Printer className="w-5 h-5 mr-2 text-blue-600" />
-                  Fax Number
-                </label>
-                <div className="relative">
+
+                {/* Fax */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <Printer className="w-5 h-5 mr-2 text-blue-600" />
+                    Fax Number
+                  </label>
                   <input
                     type="text"
-                    value={formData["fax"]}
+                    value={formData.fax}
                     onChange={(e) => handleInputChange("fax", e.target.value)}
                     onFocus={() => setFocusedField("fax")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    className={inputClass}
                     placeholder="Enter Fax Number"
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  <Link className="w-5 h-5 mr-2 text-blue-600" />
-                  Website URL
-                </label>
-                <div className="relative">
+
+                {/* Website URL */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <Link className="w-5 h-5 mr-2 text-blue-600" />
+                    Website URL
+                  </label>
                   <input
                     type="text"
                     value={formData["website-url"]}
@@ -335,16 +558,16 @@ export default function DistributorRegistration() {
                     }
                     onFocus={() => setFocusedField("website-url")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    className={inputClass}
                     placeholder="Enter Website URL"
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  Contact Name
-                </label>
-                <div className="relative">
+
+                {/* Contact Name */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    Contact Name
+                  </label>
                   <input
                     type="text"
                     value={formData["contact-name"]}
@@ -353,82 +576,84 @@ export default function DistributorRegistration() {
                     }
                     onFocus={() => setFocusedField("contact-name")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    className={inputClass}
                     placeholder="Enter Contact Name"
                   />
-                  =
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  Title
-                </label>
-                <div className="relative">
+
+                {/* Title */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    Title
+                  </label>
                   <input
                     type="text"
-                    value={formData["title"]}
+                    value={formData.title}
                     onChange={(e) => handleInputChange("title", e.target.value)}
                     onFocus={() => setFocusedField("title")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    className={inputClass}
                     placeholder="Enter Title"
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  Other Regional offices and warehouses
-                </label>
-                <div className="relative">
+
+                {/* Other Regional Offices */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    Other Regional offices and warehouses
+                  </label>
                   <textarea
-                    type="text"
-                    value={formData["other"]}
+                    value={formData.other}
                     onChange={(e) => handleInputChange("other", e.target.value)}
                     onFocus={() => setFocusedField("other")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    rows="3"
+                    className={`${inputClass} resize-none`}
+                    placeholder="List other offices / warehouses"
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  Banking Reference
-                </label>
-                <div className="relative">
+
+                {/* Banking Reference */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    Banking Reference
+                  </label>
                   <input
                     type="text"
-                    value={formData["bankingreference"]}
+                    value={formData.bankingreference}
                     onChange={(e) =>
                       handleInputChange("bankingreference", e.target.value)
                     }
                     onFocus={() => setFocusedField("bankingreference")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    className={inputClass}
+                    placeholder="Enter banking reference"
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  Trade References
-                </label>
-                <div className="relative">
+
+                {/* Trade References */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    Trade References
+                  </label>
                   <input
                     type="text"
-                    value={formData["tradeRef"]}
+                    value={formData.tradeRef}
                     onChange={(e) =>
                       handleInputChange("tradeRef", e.target.value)
                     }
                     onFocus={() => setFocusedField("tradeRef")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    className={inputClass}
+                    placeholder="Enter trade references"
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  Number of Employees
-                </label>
-                <div className="relative">
+
+                {/* Number of Employees */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    Number of Employees
+                  </label>
                   <input
                     type="text"
                     value={formData["number-of-employees"]}
@@ -437,86 +662,85 @@ export default function DistributorRegistration() {
                     }
                     onFocus={() => setFocusedField("number-of-employees")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    className={inputClass}
+                    placeholder="e.g. 120"
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  Number of Sales Representatives (Direct or Through
-                  Sub-Distributors)
-                </label>
-                <div className="relative">
+
+                {/* Number of Sales Reps */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    Number of Sales Representatives (Direct or Through
+                    Sub-Distributors)
+                  </label>
                   <input
                     type="text"
-                    value={formData["numberOfSales"]}
+                    value={formData.numberOfSales}
                     onChange={(e) =>
                       handleInputChange("numberOfSales", e.target.value)
                     }
                     onFocus={() => setFocusedField("numberOfSales")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    className={inputClass}
+                    placeholder="e.g. 18"
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  Username
-                </label>
-                <div className="relative">
+
+                {/* Username */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    Username <span className="text-red-500 ml-1">*</span>
+                  </label>
                   <input
                     type="text"
-                    value={formData["username"]}
+                    value={formData.username}
                     onChange={(e) =>
                       handleInputChange("username", e.target.value)
                     }
                     onFocus={() => setFocusedField("username")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    className={inputClass}
+                    placeholder="Choose a username"
                   />
                 </div>
               </div>
-            </div>
 
-            {/* Right Column */}
-            <div className="space-y-8">
-              {/* Company Turnover */}
-
-              {/* Industry Field */}
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  <Palette className="w-5 h-5 mr-2 text-blue-600" />
-                  The industry Field of your present company activity
-                </label>
-                <div className="relative">
-                  <select
-                    value={formData.industry}
-                    onChange={(e) =>
-                      handleInputChange("industry", e.target.value)
-                    }
-                    onFocus={() => setFocusedField("industry")}
-                    onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg appearance-none cursor-pointer hover:border-slate-300"
-                  >
-                    <option value="">Select Industry</option>
-                    {industries.map((industry) => (
-                      <option key={industry} value={industry}>
-                        {industry}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
+              {/* =================== RIGHT COLUMN =================== */}
+              <div className="space-y-8">
+                {/* Industry */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <Palette className="w-5 h-5 mr-2 text-blue-600" />
+                    The industry field of your present company activity
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={formData.industry}
+                      onChange={(e) =>
+                        handleInputChange("industry", e.target.value)
+                      }
+                      onFocus={() => setFocusedField("industry")}
+                      onBlur={() => setFocusedField("")}
+                      className={`${inputClass} appearance-none cursor-pointer`}
+                    >
+                      <option value="">Select Industry</option>
+                      {industries.map((industry) => (
+                        <option key={industry} value={industry}>
+                          {industry}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
+                  </div>
                 </div>
-              </div>
 
-              {/* Other Brand Products */}
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  <Palette className="w-5 h-5 mr-2 text-blue-600" />
-                  Do you supply any other brand of powder coatings products? IF
-                  YES, please specify the region and brand name
-                </label>
-                <div className="relative">
+                {/* Other Brands */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <Palette className="w-5 h-5 mr-2 text-blue-600" />
+                    Do you supply any other brand of powder coatings products?
+                    If YES, please specify the region and brand name
+                  </label>
                   <textarea
                     value={formData.otherBrands}
                     onChange={(e) =>
@@ -525,20 +749,40 @@ export default function DistributorRegistration() {
                     onFocus={() => setFocusedField("otherBrands")}
                     onBlur={() => setFocusedField("")}
                     rows="4"
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300 resize-none"
+                    className={`${inputClass} resize-none`}
                     placeholder="Please specify regions and brand names if applicable"
                   />
                 </div>
-              </div>
 
-              {/* Target Region */}
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  <Target className="w-5 h-5 mr-2 text-blue-600" />
-                  Which country or region do you intend to supply COETECH PAINTS
-                  powder coatings?
-                </label>
-                <div className="relative">
+                {/* Supply Regions & Brands */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <Target className="w-5 h-5 mr-2 text-blue-600" />
+                    Supply Regions & Brand Names
+                  </label>
+                  <textarea
+                    value={formData.supplyRegionsAndBrands}
+                    onChange={(e) =>
+                      handleInputChange(
+                        "supplyRegionsAndBrands",
+                        e.target.value
+                      )
+                    }
+                    onFocus={() => setFocusedField("supplyRegionsAndBrands")}
+                    onBlur={() => setFocusedField("")}
+                    rows="3"
+                    className={`${inputClass} resize-none`}
+                    placeholder="e.g. Egypt (Cairo, Delta) – Jotun, BASF"
+                  />
+                </div>
+
+                {/* Target Region */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <Target className="w-5 h-5 mr-2 text-blue-600" />
+                    Which country or region do you intend to supply COETECH
+                    PAINTS powder coatings?
+                  </label>
                   <textarea
                     value={formData.targetRegion}
                     onChange={(e) =>
@@ -547,36 +791,34 @@ export default function DistributorRegistration() {
                     onFocus={() => setFocusedField("targetRegion")}
                     onBlur={() => setFocusedField("")}
                     rows="3"
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300 resize-none"
+                    className={`${inputClass} resize-none`}
                     placeholder="Specify your target markets and regions"
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  {/* <Target className="w-5 h-5 mr-2 text-blue-600" /> */}
-                  What manufacturers do you currently carry on a non-exclusıve
-                  basıs or exclusıve basıs?
-                </label>
-                <div className="relative">
+
+                {/* Manufacturers */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    What manufacturers do you currently carry on a non-exclusive
+                    or exclusive basis?
+                  </label>
                   <textarea
-                    value={formData["manufacturers"]}
+                    value={formData.manufacturers}
                     onChange={(e) =>
                       handleInputChange("manufacturers", e.target.value)
                     }
                     onFocus={() => setFocusedField("manufacturers")}
                     onBlur={() => setFocusedField("")}
                     rows="3"
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300 resize-none"
+                    className={`${inputClass} resize-none`}
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  {/* <Target className="w-5 h-5 mr-2 text-blue-600" /> */}
-                  What type of products do you presently supply?
-                </label>
-                <div className="relative">
+
+                {/* Product Types */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    What type of products do you presently supply?
+                  </label>
                   <textarea
                     value={formData["product-type"]}
                     onChange={(e) =>
@@ -585,108 +827,164 @@ export default function DistributorRegistration() {
                     onFocus={() => setFocusedField("product-type")}
                     onBlur={() => setFocusedField("")}
                     rows="3"
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300 resize-none"
+                    className={`${inputClass} resize-none`}
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  {/* <Target className="w-5 h-5 mr-2 text-blue-600" /> */}
-                  Market segment size and your position in the market segment?
-                </label>
-                <div className="relative">
+
+                {/* Market Segment */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    Market segment size and your position in the market segment?
+                  </label>
                   <textarea
-                    value={formData["segment"]}
+                    value={formData.segment}
                     onChange={(e) =>
                       handleInputChange("segment", e.target.value)
                     }
                     onFocus={() => setFocusedField("segment")}
                     onBlur={() => setFocusedField("")}
                     rows="3"
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300 resize-none"
+                    className={`${inputClass} resize-none`}
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  {/* <Target className="w-5 h-5 mr-2 text-blue-600" /> */}
-                  Analysis of your competitıon in your country (total sales by
-                  competitors, market share, your target market share position
-                  for the next three years)
-                </label>
-                <div className="relative">
+
+                {/* Competition Analysis */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    Analysis of your competition in your country (total sales by
+                    competitors, market share, your target market share position
+                    for the next three years)
+                  </label>
                   <textarea
-                    value={formData["analysis"]}
+                    value={formData.analysis}
                     onChange={(e) =>
                       handleInputChange("analysis", e.target.value)
                     }
                     onFocus={() => setFocusedField("analysis")}
                     onBlur={() => setFocusedField("")}
                     rows="3"
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300 resize-none"
+                    className={`${inputClass} resize-none`}
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  {/* <Target className="w-5 h-5 mr-2 text-blue-600" /> */}
-                  Do you have any powder coatings experıence? if yes, how long?
-                </label>
-                <div className="relative">
+
+                {/* Powder Coatings Experience */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    Do you have any powder coatings experience? If yes, how
+                    long?
+                  </label>
                   <textarea
-                    value={formData["powder"]}
+                    value={formData.powder}
                     onChange={(e) =>
                       handleInputChange("powder", e.target.value)
                     }
                     onFocus={() => setFocusedField("powder")}
                     onBlur={() => setFocusedField("")}
                     rows="3"
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300 resize-none"
+                    className={`${inputClass} resize-none`}
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  {/* <Target className="w-5 h-5 mr-2 text-blue-600" /> */}
-                  Company Registration Papers
-                </label>
-                <div className="relative">
-                  <input
-                    type="file"
-                    value={formData["company"]}
-                    onChange={(e) =>
-                      handleInputChange("company", e.target.value)
-                    }
-                    onFocus={() => setFocusedField("company")}
-                    onBlur={() => setFocusedField("")}
-                    rows="3"
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300 resize-none"
-                  />
+
+                {/* -------- FILE UPLOADS -------- */}
+
+                {/* Company Registration Papers */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <FileText className="w-5 h-5 mr-2 text-blue-600" />
+                    Company Registration Papers
+                  </label>
+                  <div
+                    onClick={() => companyFileRef.current?.click()}
+                    className={`relative cursor-pointer border-2 border-dashed rounded-2xl p-6 text-center transition-all duration-300 ${
+                      companyFileUrl
+                        ? "border-green-400 bg-green-50"
+                        : "border-slate-300 bg-slate-50 hover:border-blue-400 hover:bg-blue-50"
+                    }`}
+                  >
+                    <input
+                      ref={companyFileRef}
+                      type="file"
+                      accept=".pdf"
+                      onChange={handleCompanyFileChange}
+                      className="hidden"
+                    />
+                    {uploadingCompany ? (
+                      <div className="flex items-center justify-center gap-3">
+                        <Loader2 className="w-6 h-6 text-blue-500 animate-spin" />
+                        <span className="text-blue-600 font-medium">
+                          Uploading…
+                        </span>
+                      </div>
+                    ) : companyFileUrl ? (
+                      <div className="flex items-center justify-center gap-3">
+                        <CheckCircle className="w-6 h-6 text-green-500" />
+                        <span className="text-green-700 font-medium">
+                          {companyFile?.name || "Uploaded"}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center gap-2">
+                        <Upload className="w-8 h-8 text-slate-400" />
+                        <span className="text-slate-500">
+                          Click to upload Company Registration PDF
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  {/* <Target className="w-5 h-5 mr-2 text-blue-600" /> */}
-                  TAX Registration/W9 Form (USA Only)
-                </label>
-                <div className="relative">
-                  <input
-                    type="file"
-                    value={formData["tax"]}
-                    onChange={(e) => handleInputChange("tax", e.target.value)}
-                    onFocus={() => setFocusedField("tax")}
-                    onBlur={() => setFocusedField("")}
-                    rows="3"
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300 resize-none"
-                  />
+
+                {/* Tax Registration */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <FileText className="w-5 h-5 mr-2 text-blue-600" />
+                    TAX Registration / W9 Form (USA Only)
+                  </label>
+                  <div
+                    onClick={() => taxFileRef.current?.click()}
+                    className={`relative cursor-pointer border-2 border-dashed rounded-2xl p-6 text-center transition-all duration-300 ${
+                      taxFileUrl
+                        ? "border-green-400 bg-green-50"
+                        : "border-slate-300 bg-slate-50 hover:border-blue-400 hover:bg-blue-50"
+                    }`}
+                  >
+                    <input
+                      ref={taxFileRef}
+                      type="file"
+                      accept=".pdf"
+                      onChange={handleTaxFileChange}
+                      className="hidden"
+                    />
+                    {uploadingTax ? (
+                      <div className="flex items-center justify-center gap-3">
+                        <Loader2 className="w-6 h-6 text-blue-500 animate-spin" />
+                        <span className="text-blue-600 font-medium">
+                          Uploading…
+                        </span>
+                      </div>
+                    ) : taxFileUrl ? (
+                      <div className="flex items-center justify-center gap-3">
+                        <CheckCircle className="w-6 h-6 text-green-500" />
+                        <span className="text-green-700 font-medium">
+                          {taxFile?.name || "Uploaded"}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center gap-2">
+                        <Upload className="w-8 h-8 text-slate-400" />
+                        <span className="text-slate-500">
+                          Click to upload Tax Registration PDF
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  <Building2 className="w-5 h-5 mr-2 text-blue-600" />
-                  Last 3 years, Company Turnover:
-                </label>
-                <div className="relative">
+
+                {/* Company Turnover */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    <Building2 className="w-5 h-5 mr-2 text-blue-600" />
+                    Last 3 years, Company Turnover:
+                  </label>
                   <input
                     type="text"
                     value={formData.turnover}
@@ -695,59 +993,79 @@ export default function DistributorRegistration() {
                     }
                     onFocus={() => setFocusedField("turnover")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
+                    className={inputClass}
                     placeholder="e.g., $2.5M annually"
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  Password
-                </label>
-                <div className="relative">
+
+                {/* Password */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    Password <span className="text-red-500 ml-1">*</span>
+                  </label>
                   <input
-                    type="text"
-                    value={formData["passowrd"]}
+                    type="password"
+                    value={formData.password}
                     onChange={(e) =>
-                      handleInputChange("passowrd", e.target.value)
+                      handleInputChange("password", e.target.value)
                     }
-                    onFocus={() => setFocusedField("passowrd")}
+                    onFocus={() => setFocusedField("password")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
-                    placeholder=""
+                    className={inputClass}
+                    placeholder="Enter password"
                   />
                 </div>
-              </div>
-              <div className="group">
-                <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
-                  Confirm Password
-                </label>
-                <div className="relative">
+
+                {/* Confirm Password */}
+                <div className="group">
+                  <label className="flex items-center text-slate-700 font-semibold mb-3 text-lg">
+                    Confirm Password{" "}
+                    <span className="text-red-500 ml-1">*</span>
+                  </label>
                   <input
-                    type="text"
+                    type="password"
                     value={formData["conf-password"]}
                     onChange={(e) =>
                       handleInputChange("conf-password", e.target.value)
                     }
                     onFocus={() => setFocusedField("conf-password")}
                     onBlur={() => setFocusedField("")}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-500 focus:bg-white transition-all duration-300 text-lg placeholder-slate-400 hover:border-slate-300"
-                    placeholder=""
+                    className={inputClass}
+                    placeholder="Confirm password"
                   />
+                  {formData.password &&
+                    formData["conf-password"] &&
+                    formData.password !== formData["conf-password"] && (
+                      <p className="text-red-500 text-sm mt-2">
+                        Passwords do not match
+                      </p>
+                    )}
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Submit Button */}
-          <div className="mt-12 text-center">
-            <button className="group relative px-12 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold text-lg rounded-2xl shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300 overflow-hidden">
-              <span className="relative z-10">Submit Registration</span>
-              <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 to-purple-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-20 animate-pulse"></div>
-            </button>
+            {/* Submit Button */}
+            <div className="mt-12 text-center">
+              <button
+                type="submit"
+                disabled={isSubmitting || uploadingCompany || uploadingTax}
+                className="group relative px-12 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold text-lg rounded-2xl shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300 overflow-hidden disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none"
+              >
+                <span className="relative z-10 flex items-center justify-center gap-3">
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Submitting…
+                    </>
+                  ) : (
+                    "Submit Registration"
+                  )}
+                </span>
+                <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 to-purple-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              </button>
+            </div>
           </div>
-        </div>
+        </form>
       </div>
 
       <style jsx>{`
@@ -761,7 +1079,6 @@ export default function DistributorRegistration() {
             transform: translateY(0);
           }
         }
-
         @keyframes scale-x {
           from {
             transform: scaleX(0);
@@ -770,15 +1087,12 @@ export default function DistributorRegistration() {
             transform: scaleX(1);
           }
         }
-
         .animate-fade-in {
           animation: fade-in 1s ease-out forwards;
         }
-
         .animate-fade-in-delay {
           animation: fade-in 1s ease-out 0.3s forwards;
         }
-
         .animate-scale-x {
           animation: scale-x 1s ease-out 0.6s forwards;
         }

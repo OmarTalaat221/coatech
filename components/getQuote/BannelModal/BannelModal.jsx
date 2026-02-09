@@ -1,21 +1,47 @@
 "use client";
 import { Modal, Switch } from "antd";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { GLOSS_LEVEL, RAL_FINISH, POWDER_TYPES } from "@/utils/data";
 import { toast } from "react-toastify";
 
+// ✅ Default form values - خارج الـ component
+const DEFAULT_FORM = {
+  catelog_name: "",
+  color: "",
+  powder_type: "",
+  finish: "",
+  gloss_level: "",
+  clear_coats: "",
+  type: false, // false for kg, true for lb
+  quantity: null,
+  comment: "",
+};
+
 export default function BannelModal({ setActiveStep, open, setOpen, item }) {
-  const [formData, setFormData] = useState({
-    catelog_name: "",
-    color: "",
-    powder_type: "",
-    finish: "",
-    gloss_level: "",
-    clear_coats: "",
-    type: false, // false for kg, true for lb
-    quantity: null,
-    comment: "",
-  });
+  const [formData, setFormData] = useState(DEFAULT_FORM);
+
+  // ✅ Reset form when item changes OR modal opens with new item
+  useEffect(() => {
+    if (open && item?.product_id) {
+      // Reset form with item-specific defaults
+      setFormData({
+        ...DEFAULT_FORM,
+        catelog_name: item?.product_name || "",
+        color: item?.product_color || "",
+      });
+    }
+  }, [open, item?.product_id]);
+
+  // ✅ Also reset when modal closes
+  const handleClose = useCallback(() => {
+    setFormData(DEFAULT_FORM);
+    setOpen(false);
+  }, [setOpen]);
+
+  // ✅ Handle form field changes
+  const handleFieldChange = useCallback((field, value) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  }, []);
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -41,7 +67,7 @@ export default function BannelModal({ setActiveStep, open, setOpen, item }) {
       }
     }
 
-    if (+quantity <= 0) {
+    if (!quantity || +quantity <= 0) {
       toast.warn("Please enter a positive quantity");
       return;
     }
@@ -66,8 +92,10 @@ export default function BannelModal({ setActiveStep, open, setOpen, item }) {
 
     const banelObject = {
       id: item.product_id,
+      name: item.product_name,
       img: item.product_image,
-      color: item.color,
+      color: item.product_color,
+      category: item.product_category,
       type: type ? "lb" : "kg",
       formData: { ...formData },
       quantity: 1,
@@ -75,8 +103,13 @@ export default function BannelModal({ setActiveStep, open, setOpen, item }) {
 
     const existingCartItems =
       JSON.parse(localStorage.getItem("COATECH_CART_ITEMS")) || [];
+
+    // ✅ Check by id AND formData to allow same product with different specs
     const existingItemIndex = existingCartItems.findIndex(
-      (cartItem) => cartItem.id === banelObject.id
+      (cartItem) =>
+        cartItem.id === banelObject.id &&
+        JSON.stringify(cartItem.formData) ===
+          JSON.stringify(banelObject.formData)
     );
 
     let updatedCartItems;
@@ -97,234 +130,230 @@ export default function BannelModal({ setActiveStep, open, setOpen, item }) {
 
     toast.success("Your requested color has been added to your quote.");
 
-    setFormData({
-      catelog_name: "",
-      color: "",
-      powder_type: "",
-      finish: "",
-      gloss_level: "",
-      clear_coats: "",
-      type: false,
-      quantity: "",
-      comment: "",
-    });
-
+    // Reset and close
+    setFormData(DEFAULT_FORM);
     setOpen(false);
   }
 
-  useEffect(() => {
-    console.log(item);
-  }, [item]);
+  const isRAL = item?.product_category === "RAL";
 
   return (
-    <div>
-      <Modal
-        footer={null}
-        width={"800px"}
-        open={open}
-        onCancel={() => setOpen(false)}
-        onClose={() => setOpen(false)}
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
-          <div className="w-fit">
-            <img src={item?.product_image} className="object-cover" />
+    <Modal
+      footer={null}
+      width={800}
+      open={open}
+      onCancel={handleClose}
+      destroyOnClose={true} // ✅ Destroy modal content when closed
+      centered
+    >
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+        {/* Image Section */}
+        <div className="flex flex-col items-center gap-3">
+          <img
+            src={item?.product_image}
+            alt={item?.product_name}
+            className="w-full max-w-[300px] object-contain rounded-lg"
+          />
+          <div className="text-center">
+            <h4 className="font-semibold text-lg text-slate-900">
+              {item?.product_name}
+            </h4>
+            <p className="text-sm text-slate-500">{item?.product_color}</p>
+          </div>
+        </div>
+
+        {/* Form Section */}
+        <form
+          onSubmit={handleSubmit}
+          className="w-full rounded-2xl border border-slate-200 bg-white shadow-sm p-5 sm:p-6 space-y-5"
+        >
+          {/* Header */}
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h3 className="text-lg sm:text-xl font-semibold text-slate-900">
+                Add item to quote
+              </h3>
+              <p className="text-sm text-slate-500 mt-1">
+                Fill the details below then submit.
+              </p>
+            </div>
+
+            <span className="inline-flex items-center rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700 border border-red-100">
+              {item?.product_category || "Item"}
+            </span>
           </div>
 
-          <form
-            onSubmit={handleSubmit}
-            className="w-full max-w-3xl mx-auto rounded-2xl border border-slate-200 bg-white shadow-sm p-5 sm:p-6 space-y-6"
-          >
-            {/* Header */}
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h3 className="text-lg sm:text-xl font-semibold text-slate-900">
-                  Add item to quote
-                </h3>
-                <p className="text-sm text-slate-500 mt-1">
-                  Fill the details below then submit.
+          {/* RAL fields */}
+          {isRAL && (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-sm font-semibold text-slate-800">
+                  RAL Specifications
                 </p>
+                <p className="text-xs text-slate-500">Required for RAL</p>
               </div>
 
-              <span className="inline-flex items-center rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700 border border-red-100">
-                {item?.product_category || "Item"}
-              </span>
+              <div className="grid grid-cols-1 gap-4">
+                {/* Gloss Level */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-700">
+                    Gloss Level <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition
+                     focus:border-red-400 focus:ring-4 focus:ring-red-100 cursor-pointer"
+                    value={formData.gloss_level}
+                    onChange={(e) =>
+                      handleFieldChange("gloss_level", e.target.value)
+                    }
+                  >
+                    <option value="" disabled>
+                      Select Gloss Level
+                    </option>
+                    {GLOSS_LEVEL?.map((it) => (
+                      <option key={it?.id} value={it?.name}>
+                        {it?.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Finish */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-700">
+                    Finish <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition
+                     focus:border-red-400 focus:ring-4 focus:ring-red-100 cursor-pointer"
+                    value={formData.finish}
+                    onChange={(e) =>
+                      handleFieldChange("finish", e.target.value)
+                    }
+                  >
+                    <option value="" disabled>
+                      Select Finish
+                    </option>
+                    {RAL_FINISH?.map((it) => (
+                      <option key={it?.id} value={it?.label}>
+                        {it?.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Chemistry */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-700">
+                    Chemistry <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition
+                     focus:border-red-400 focus:ring-4 focus:ring-red-100 cursor-pointer"
+                    value={formData.powder_type}
+                    onChange={(e) =>
+                      handleFieldChange("powder_type", e.target.value)
+                    }
+                  >
+                    <option value="" disabled>
+                      Select Chemistry
+                    </option>
+                    {POWDER_TYPES?.map((it) => (
+                      <option key={it?.id} value={it?.value}>
+                        {it?.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
             </div>
+          )}
 
-            {/* RAL fields */}
-            {item?.product_category === "RAL" && (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
-                <div className="flex items-center justify-between mb-4">
-                  <p className="text-sm font-semibold text-slate-800">
-                    RAL Specifications
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    Required for RAL category
-                  </p>
-                </div>
+          {/* Comment */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-slate-700">
+              Comment
+            </label>
+            <textarea
+              className="min-h-[100px] w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition
+               focus:border-red-400 focus:ring-4 focus:ring-red-100"
+              value={formData.comment}
+              onChange={(e) => handleFieldChange("comment", e.target.value)}
+              placeholder="Write your note here..."
+            />
+          </div>
 
-                <div className="grid grid-cols-1  gap-4">
-                  {/* Gloss Level */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-slate-700">
-                      Gloss Level
-                    </label>
-                    <select
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition
-                       focus:border-red-400 focus:ring-4 focus:ring-red-100"
-                      value={formData.gloss_level}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          gloss_level: e.target.value,
-                        })
-                      }
-                    >
-                      <option value="" disabled>
-                        Select Gloss Level
-                      </option>
-                      {GLOSS_LEVEL?.map((it) => (
-                        <option key={it?.id} value={it?.name}>
-                          {it?.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+          {/* Quantity + Unit Switch */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-slate-700">
+              Weight <span className="text-red-500">*</span>
+            </label>
 
-                  {/* Finish */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-slate-700">
-                      Finish
-                    </label>
-                    <select
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition
-                       focus:border-red-400 focus:ring-4 focus:ring-red-100"
-                      value={formData.finish}
-                      onChange={(e) =>
-                        setFormData({ ...formData, finish: e.target.value })
-                      }
-                    >
-                      <option value="" disabled>
-                        Select Finish
-                      </option>
-                      {RAL_FINISH?.map((it) => (
-                        <option key={it?.id} value={it?.label}>
-                          {it?.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Chemistry */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-slate-700">
-                      Chemistry
-                    </label>
-                    <select
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition
-                       focus:border-red-400 focus:ring-4 focus:ring-red-100"
-                      value={formData.powder_type}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          powder_type: e.target.value,
-                        })
-                      }
-                    >
-                      <option value="" disabled>
-                        Select Chemistry
-                      </option>
-                      {POWDER_TYPES?.map((it) => (
-                        <option key={it?.id} value={it?.value}>
-                          {it?.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Comment */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-700">
-                Comment
-              </label>
-              <textarea
-                className="min-h-[120px] w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition
+            <div className="flex gap-3 items-stretch">
+              {/* Quantity Input */}
+              <input
+                className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition
                  focus:border-red-400 focus:ring-4 focus:ring-red-100"
-                value={formData?.comment}
-                onChange={(e) =>
-                  setFormData({ ...formData, comment: e.target.value })
-                }
-                placeholder="Write your note here..."
+                value={formData.quantity || ""}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  handleFieldChange("quantity", value === "" ? null : +value);
+                }}
+                type="number"
+                min="0"
+                onWheel={(e) => e.target.blur()}
+                placeholder={`Enter quantity in ${formData.type ? "lb" : "kg"}`}
               />
-            </div>
 
-            {/* Quantity + Unit Switch */}
-            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4 items-end">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-700">
-                  Weight in {formData.type ? "lb" : "kg"}
-                </label>
-                <input
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition
-                   focus:border-red-400 focus:ring-4 focus:ring-red-100"
-                  value={formData?.quantity || ""}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      quantity: +e.target.value,
-                    })
-                  }
-                  type="number"
-                  onWheel={(e) => e.target.blur()}
-                  placeholder="Quantity"
-                />
-              </div>
-
-              <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+              {/* ✅ Fixed Unit Toggle */}
+              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4">
                 <span
-                  className={`text-sm ${
-                    !formData.type
-                      ? "text-slate-900 font-semibold"
-                      : "text-slate-500"
+                  className={`text-sm font-medium transition-colors cursor-pointer ${
+                    !formData.type ? "text-red-600" : "text-slate-400"
                   }`}
+                  onClick={() => handleFieldChange("type", false)}
                 >
-                  Kg
+                  KG
                 </span>
 
                 <Switch
-                  className="data-[state=checked]:bg-red-600 data-[state=unchecked]:bg-slate-300"
                   checked={formData.type}
-                  onChange={(checked) =>
-                    setFormData({ ...formData, type: checked })
-                  }
+                  onChange={(checked) => handleFieldChange("type", checked)}
+                  style={{
+                    backgroundColor: formData.type ? "#E82F3C" : "#cbd5e1",
+                  }}
                 />
 
                 <span
-                  className={`text-sm ${
-                    formData.type
-                      ? "text-slate-900 font-semibold"
-                      : "text-slate-500"
+                  className={`text-sm font-medium transition-colors cursor-pointer ${
+                    formData.type ? "text-red-600" : "text-slate-400"
                   }`}
+                  onClick={() => handleFieldChange("type", true)}
                 >
-                  lb
+                  LB
                 </span>
               </div>
             </div>
 
-            {/* Submit */}
-            <button
-              type="submit"
-              className="w-full rounded-xl bg-[#E82F3C] px-4 py-3 text-sm font-semibold text-white shadow-sm transition
-               hover:bg-[#e82f3bc1] active:scale-[0.99]
-               focus:outline-none focus:ring-4 focus:ring-red-200"
-            >
-              Add To Quote
-            </button>
-          </form>
-        </div>
-      </Modal>
-    </div>
+            {/* Helper text */}
+            <p className="text-xs text-slate-400">
+              {formData.type
+                ? "Quantity must be a multiple of 55.116 lb"
+                : "Quantity must be a multiple of 25 kg"}
+            </p>
+          </div>
+
+          {/* Submit */}
+          <button
+            type="submit"
+            className="w-full rounded-xl bg-[#E82F3C] px-4 py-3 text-sm font-semibold text-white shadow-sm transition
+             hover:bg-[#d12936] active:scale-[0.98]
+             focus:outline-none focus:ring-4 focus:ring-red-200"
+          >
+            Add To Quote
+          </button>
+        </form>
+      </div>
+    </Modal>
   );
 }
