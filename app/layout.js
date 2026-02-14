@@ -30,7 +30,7 @@ export default function RootLayout({ children }) {
       <head>
         <link
           rel="icon"
-          href="https://api.coatechcoatings.com/wp-content/uploads/2025/01/11.png"
+          // href="https://api.coatechcoatings.com/wp-content/uploads/2025/01/11.png"
         />
 
         {/* Google Tag Manager */}
@@ -72,7 +72,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             style={{ display: "none", visibility: "hidden" }}
           />
         </noscript>
-
 
         <Header />
         <ReduxProvider>

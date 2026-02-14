@@ -1,6 +1,11 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { FaAnglesRight, FaAnglesLeft, FaTrash, FaBoxOpen } from "react-icons/fa6";
+import {
+  FaAnglesRight,
+  FaAnglesLeft,
+  FaTrash,
+  FaBoxOpen,
+} from "react-icons/fa6";
 import { Table } from "antd";
 import "react-phone-number-input/style.css";
 import { useDispatch, useSelector } from "react-redux";
@@ -8,7 +13,9 @@ import useBanelsHook from "@/hooks/useBanels";
 import UserForm from "../UserForm/UserForm";
 
 export default function Summary({ activeStep, setActiveStep }) {
-  const userData = JSON.parse(localStorage?.getItem("COATECH_USER_DATA")) || {};
+  const userData =
+    JSON.parse(localStorage?.getItem("COATECH_USER_DATA")) ||
+    JSON.parse(localStorage?.getItem("user"));
   const { quotations, isLoading } = useSelector((state) => state?.quotations);
   const dispatch = useDispatch();
   const { setBanels, banels } = useBanelsHook();
@@ -46,9 +53,7 @@ export default function Summary({ activeStep, setActiveStep }) {
       dataIndex: "formData",
       key: "formData",
       title: "Name",
-      render: (formData) => (
-        <p>{formData?.color || 'N/A'}</p>
-      )
+      render: (formData) => <p>{formData?.color || "N/A"}</p>,
     },
     {
       key: "details",
@@ -99,9 +104,7 @@ export default function Summary({ activeStep, setActiveStep }) {
       title: "Weight",
       render: (formData) => (
         <div>
-          {formData?.quantity
-            ? `${Math.round(formData?.quantity)} Kg`
-            : "--"}
+          {formData?.quantity ? `${Math.round(formData?.quantity)} Kg` : "--"}
         </div>
       ),
     },
@@ -111,9 +114,14 @@ export default function Summary({ activeStep, setActiveStep }) {
       render: (_, record) => (
         <button
           onClick={() => {
-            const newBanels = selectedBanels.filter((item) => item.id !== record.id);
+            const newBanels = selectedBanels.filter(
+              (item) => item.id !== record.id
+            );
             setSelectedBanels(newBanels);
-            localStorage.setItem("COATECH_CART_ITEMS", JSON.stringify(newBanels));
+            localStorage.setItem(
+              "COATECH_CART_ITEMS",
+              JSON.stringify(newBanels)
+            );
           }}
           className="text-red-500 hover:text-red-700"
         >
@@ -167,7 +175,7 @@ export default function Summary({ activeStep, setActiveStep }) {
     <div className="flex flex-col gap-4 my-6">
       <div className="flex justify-between items-center">
         <h3 className="font-bold text-lg text-gray-900">
-        Selected Colors <span className="text-[#E82F3C]">*</span>:
+          Selected Colors <span className="text-[#E82F3C]">*</span>:
         </h3>
 
         <div className="flex items-center gap-2">
@@ -191,9 +199,12 @@ export default function Summary({ activeStep, setActiveStep }) {
         ) : (
           <div className="flex flex-col items-center justify-center py-12 px-4 bg-gray-50 rounded-lg">
             <FaBoxOpen className="text-6xl text-gray-400 mb-4" />
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">No Colors Selected</h3>
+            <h3 className="text-xl font-semibold text-gray-700 mb-2">
+              No Colors Selected
+            </h3>
             <p className="text-gray-500 text-center max-w-md">
-              You haven’t chosen any colors yet. Please go back and select your colors to generate a quotation.
+              You haven’t chosen any colors yet. Please go back and select your
+              colors to generate a quotation.
             </p>
             <button
               onClick={() => setActiveStep((prev) => prev - 1)}
@@ -216,7 +227,12 @@ export default function Summary({ activeStep, setActiveStep }) {
         </button>
       )}
 
-      <UserForm open={openUserModal} setActiveStep={setActiveStep} activeStep={activeStep} setOpen={setOpenUserModal} />
+      <UserForm
+        open={openUserModal}
+        setActiveStep={setActiveStep}
+        activeStep={activeStep}
+        setOpen={setOpenUserModal}
+      />
     </div>
   );
 }
