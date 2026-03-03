@@ -1,5 +1,5 @@
 "use client";
-import React, { lazy, Suspense , useState } from "react";
+import React, { lazy, Suspense, useState } from "react";
 import { ToastContainer } from "react-toastify";
 import { Spin } from "antd";
 import useCartHook from "@/hooks/useCart";
@@ -9,7 +9,7 @@ import Summary from "@/components/getQuote/Summary/Summary";
 export default function App() {
   const [activeStep, setActiveStep] = useState(0);
   const [numberOfBanels, setNumberOfBanels] = useState(0);
-  const {setCart , cart} = useCartHook();
+  const { setCart, cart } = useCartHook();
 
   const steps = [
     { id: 0, title: "Get a quote" },
@@ -22,7 +22,7 @@ export default function App() {
         <ol className="flex items-center w-full p-3 space-x-2  text-xs md:text-sm font-medium text-center text-white bg-[rgba(9,33,67,1)] border border-gray-700 rounded-lg shadow-sm sm:text-base sm:p-4 sm:space-x-4 rtl:space-x-reverse">
           {steps.map((step, index) => (
             <li
-            onClick={() => setActiveStep(step?.id)}
+              onClick={() => setActiveStep(step?.id)}
               key={index}
               className={`flex items-center cursor-pointer ${
                 index === activeStep

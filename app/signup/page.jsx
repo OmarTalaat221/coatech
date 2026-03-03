@@ -12,7 +12,6 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
 
-  // Form fields
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -36,14 +35,12 @@ export default function SignupPage() {
     }
   }, [router]);
 
-  // Handle input change
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
-  // Handle phone change
   const handlePhoneChange = (value) => {
     setFormData((prev) => ({ ...prev, phone: value || "" }));
     setErrors((prev) => ({ ...prev, phone: "" }));
@@ -52,7 +49,6 @@ export default function SignupPage() {
   const validate = () => {
     const errs = {};
 
-    // Required fields
     if (!formData.name) errs.name = "Name is required.";
     if (!formData.email) errs.email = "Email is required.";
     else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(formData.email))
@@ -169,7 +165,8 @@ export default function SignupPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-red-50 via-pink-50 to-orange-50 px-4 py-8">
-      <div className="w-full max-w-6xl bg-white/90 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 grid grid-cols-1 md:grid-cols-2 overflow-hidden">
+      {/* ✅ إزالة backdrop-blur-xl وتغيير bg-white/90 لـ bg-white */}
+      <div className="w-full max-w-6xl bg-white rounded-3xl shadow-2xl border border-gray-100 grid grid-cols-1 md:grid-cols-2 overflow-hidden">
         {/* Left: Image/Illustration */}
         <div className="hidden md:flex flex-col items-center justify-center bg-gradient-to-br from-red-100 via-pink-100 to-orange-100 p-8">
           <Image
@@ -178,6 +175,7 @@ export default function SignupPage() {
             width={180}
             height={180}
             className="object-contain mb-6"
+            priority
           />
           <h2 className="text-2xl font-bold text-red-600 mb-2 text-center">
             Join Coatech
@@ -188,8 +186,8 @@ export default function SignupPage() {
           </p>
         </div>
 
-        {/* Right: Form */}
-        <div className="flex flex-col justify-center p-8 sm:p-10 max-h-[90vh] overflow-y-auto">
+        {/* Right: Form - ✅ إضافة will-change-scroll للتحسين */}
+        <div className="flex flex-col justify-center p-8 sm:p-10 max-h-[90vh] overflow-y-auto will-change-scroll">
           <h2 className="text-3xl font-bold text-gray-800 mb-2 text-center">
             Create Account
           </h2>
@@ -210,7 +208,7 @@ export default function SignupPage() {
                 id="name"
                 name="name"
                 type="text"
-                className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white/80 text-gray-900 transition-all duration-200 ${
+                className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white text-gray-900 transition-colors ${
                   errors.name
                     ? "border-red-400"
                     : "border-gray-200 hover:border-red-200"
@@ -240,7 +238,7 @@ export default function SignupPage() {
                 name="email"
                 type="email"
                 autoComplete="email"
-                className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white/80 text-gray-900 transition-all duration-200 ${
+                className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white text-gray-900 transition-colors ${
                   errors.email
                     ? "border-red-400"
                     : "border-gray-200 hover:border-red-200"
@@ -266,7 +264,7 @@ export default function SignupPage() {
                 Phone Number <span className="text-red-500">*</span>
               </label>
               <div
-                className={`rounded-xl border-2 px-4 py-2 bg-white/80 transition-all duration-200 focus-within:ring-2 focus-within:ring-red-400 focus-within:border-red-400 ${
+                className={`rounded-xl border-2 px-4 py-2 bg-white transition-colors focus-within:ring-2 focus-within:ring-red-400 focus-within:border-red-400 ${
                   errors.phone
                     ? "border-red-400"
                     : "border-gray-200 hover:border-red-200"
@@ -289,7 +287,7 @@ export default function SignupPage() {
               )}
             </div>
 
-            {/* Company */}
+            {/* Company & Address */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div>
                 <label
@@ -302,14 +300,13 @@ export default function SignupPage() {
                   id="company"
                   name="company"
                   type="text"
-                  className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-red-200 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white/80 text-gray-900 transition-all duration-200"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-red-200 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white text-gray-900 transition-colors"
                   value={formData.company}
                   onChange={handleChange}
                   placeholder="Enter company name"
                 />
               </div>
 
-              {/* Address */}
               <div>
                 <label
                   htmlFor="address"
@@ -321,7 +318,7 @@ export default function SignupPage() {
                   id="address"
                   name="address"
                   type="text"
-                  className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-red-200 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white/80 text-gray-900 transition-all duration-200"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-red-200 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white text-gray-900 transition-colors"
                   value={formData.address}
                   onChange={handleChange}
                   placeholder="Enter your address"
@@ -329,9 +326,8 @@ export default function SignupPage() {
               </div>
             </div>
 
-            {/* City & Country Row */}
+            {/* City & Country */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {/* City */}
               <div>
                 <label
                   htmlFor="city"
@@ -343,14 +339,13 @@ export default function SignupPage() {
                   id="city"
                   name="city"
                   type="text"
-                  className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-red-200 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white/80 text-gray-900 transition-all duration-200"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-red-200 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white text-gray-900 transition-colors"
                   value={formData.city}
                   onChange={handleChange}
                   placeholder="Enter city"
                 />
               </div>
 
-              {/* Country */}
               <div>
                 <label
                   htmlFor="country"
@@ -362,7 +357,7 @@ export default function SignupPage() {
                   id="country"
                   name="country"
                   type="text"
-                  className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-red-200 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white/80 text-gray-900 transition-all duration-200"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 hover:border-red-200 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white text-gray-900 transition-colors"
                   value={formData.country}
                   onChange={handleChange}
                   placeholder="Enter country"
@@ -370,8 +365,8 @@ export default function SignupPage() {
               </div>
             </div>
 
+            {/* Password */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {/* Password */}
               <div>
                 <label
                   htmlFor="password"
@@ -385,7 +380,7 @@ export default function SignupPage() {
                     name="password"
                     type={showPassword ? "text" : "password"}
                     autoComplete="new-password"
-                    className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white/80 text-gray-900 transition-all duration-200 ${
+                    className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white text-gray-900 transition-colors ${
                       errors.password
                         ? "border-red-400"
                         : "border-gray-200 hover:border-red-200"
@@ -396,7 +391,7 @@ export default function SignupPage() {
                   />
                   <button
                     type="button"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-red-500 hover:text-red-600 focus:outline-none font-medium transition-colors duration-200"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-red-500 hover:text-red-600 focus:outline-none font-medium"
                     onClick={() => setShowPassword((v) => !v)}
                     tabIndex={-1}
                   >
@@ -411,7 +406,6 @@ export default function SignupPage() {
                 )}
               </div>
 
-              {/* Confirm Password */}
               <div>
                 <label
                   htmlFor="confirmPassword"
@@ -424,7 +418,7 @@ export default function SignupPage() {
                   name="confirmPassword"
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
-                  className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white/80 text-gray-900 transition-all duration-200 ${
+                  className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white text-gray-900 transition-colors ${
                     errors.confirmPassword
                       ? "border-red-400"
                       : "border-gray-200 hover:border-red-200"
@@ -445,7 +439,7 @@ export default function SignupPage() {
             {/* Submit Button */}
             <button
               type="submit"
-              className="w-full py-3 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-semibold rounded-xl shadow-lg transition-all duration-200 transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2"
+              className="w-full py-3 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-semibold rounded-xl shadow-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2"
             >
               Create Account
             </button>
@@ -457,7 +451,7 @@ export default function SignupPage() {
               Already have an account?
               <a
                 href="/login"
-                className="text-red-500 hover:text-red-600 font-medium ml-1 transition-colors duration-200"
+                className="text-red-500 hover:text-red-600 font-medium ml-1"
               >
                 Sign in
               </a>
@@ -466,7 +460,7 @@ export default function SignupPage() {
         </div>
       </div>
 
-      {/* Custom styles for PhoneInput */}
+      {/* ✅ نقل الـ styles لـ CSS file أو استخدام className بدل style jsx */}
       <style jsx global>{`
         .phone-input-custom .PhoneInputInput {
           border: none !important;
@@ -496,6 +490,12 @@ export default function SignupPage() {
         .phone-input-custom .PhoneInputCountryIcon {
           width: 24px !important;
           height: 18px !important;
+        }
+
+        /* ✅ تحسين الـ scrolling */
+        .will-change-scroll {
+          will-change: scroll-position;
+          -webkit-overflow-scrolling: touch;
         }
       `}</style>
     </div>

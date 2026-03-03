@@ -23,6 +23,15 @@ const DEFAULT_FORM = {
   region: "",
 };
 
+const DEFAULT_ERRORS = {
+  email: "",
+  phone: "",
+  user_name: "",
+  address: "",
+  city: "",
+  region: "",
+};
+
 // ✅ Get user from localStorage
 const getLoggedInUser = () => {
   if (typeof window === "undefined") return null;
@@ -34,7 +43,7 @@ const getLoggedInUser = () => {
   }
 };
 
-// ✅ InputField component
+// ✅ InputField component - updated with error
 const InputField = memo(function InputField({
   name,
   label,
@@ -44,10 +53,14 @@ const InputField = memo(function InputField({
   onChange,
   disabled,
   className = "",
+  required = false,
+  error = "",
 }) {
   return (
     <div className={`space-y-2 ${className}`}>
-      <label className="text-sm font-medium text-slate-700">{label}</label>
+      <label className="text-sm font-medium text-slate-700">
+        {label} {required && <span className="text-red-500">*</span>}
+      </label>
       <input
         name={name}
         type={type}
@@ -55,8 +68,15 @@ const InputField = memo(function InputField({
         onChange={onChange}
         placeholder={placeholder}
         disabled={disabled}
-        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition bg-white focus:border-red-400 focus:ring-4 focus:ring-red-100 disabled:bg-slate-50 disabled:cursor-not-allowed"
+        className={`w-full rounded-xl border px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition bg-white focus:border-red-400 focus:ring-4 focus:ring-red-100 disabled:bg-slate-50 disabled:cursor-not-allowed ${
+          error ? "border-red-400" : "border-slate-200"
+        }`}
       />
+      {error && (
+        <p className="text-red-500 text-xs mt-1 flex items-center gap-1">
+          <span>⚠</span> {error}
+        </p>
+      )}
     </div>
   );
 });
@@ -68,6 +88,7 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState(DEFAULT_FORM);
+  const [errors, setErrors] = useState(DEFAULT_ERRORS);
 
   // ✅ Check localStorage when modal opens
   useEffect(() => {
@@ -86,28 +107,81 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
           city: user?.city || "",
           notes: "",
         });
+        setErrors(DEFAULT_ERRORS);
       } else {
         setIsLoggedIn(false);
         setFormData(DEFAULT_FORM);
+        setErrors(DEFAULT_ERRORS);
       }
     }
   }, [open]);
 
-  // ✅ Handle input change
+  // ✅ Validation function
+  const validate = useCallback(() => {
+    const newErrors = { ...DEFAULT_ERRORS };
+    let isValid = true;
+
+    if (!formData.email?.trim()) {
+      newErrors.email = "Email is required";
+      isValid = false;
+    } else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(formData.email)) {
+      newErrors.email = "Invalid email format";
+      isValid = false;
+    }
+
+    if (!formData.user_name?.trim()) {
+      newErrors.user_name = "Name is required";
+      isValid = false;
+    }
+
+    if (!formData.phone?.trim()) {
+      newErrors.phone = "Phone is required";
+      isValid = false;
+    }
+
+    if (!formData.address?.trim()) {
+      newErrors.address = "Address is required";
+      isValid = false;
+    }
+
+    if (!formData.city?.trim()) {
+      newErrors.city = "City is required";
+      isValid = false;
+    }
+
+    if (!formData.region?.trim()) {
+      newErrors.region = "Country is required";
+      isValid = false;
+    }
+
+    setErrors(newErrors);
+    return isValid;
+  }, [formData]);
+
+  // ✅ Handle input change - clear error on change
   const handleChange = useCallback((e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => ({ ...prev, [name]: "" }));
   }, []);
 
-  // ✅ Handle phone change
+  // ✅ Handle phone change - clear error on change
   const handlePhoneChange = useCallback((value) => {
     setFormData((prev) => ({ ...prev, phone: value || "" }));
+    setErrors((prev) => ({ ...prev, phone: "" }));
   }, []);
 
-  // ✅ Handle submit
+  // ✅ Handle submit with validation
   const handleSubmit = useCallback(
     async (e) => {
       e.preventDefault();
+
+      // ✅ Validate before submit
+      if (!validate()) {
+        toast.error("Please fill in all required fields");
+        return;
+      }
+
       setSubmitting(true);
 
       const selectedPanels =
@@ -134,6 +208,7 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
           toast.success(res?.message);
           localStorage.removeItem("COATECH_CART_ITEMS");
           setFormData(DEFAULT_FORM);
+          setErrors(DEFAULT_ERRORS);
           setActiveStep(0);
           setOpen(false);
         } else {
@@ -146,11 +221,12 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
         setSubmitting(false);
       }
     },
-    [formData, dispatch, setActiveStep, setOpen]
+    [formData, dispatch, setActiveStep, setOpen, validate]
   );
 
   // ✅ Handle modal close
   const handleCancel = useCallback(() => {
+    setErrors(DEFAULT_ERRORS);
     setOpen(false);
   }, [setOpen]);
 
@@ -178,7 +254,6 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
         destroyOnClose={false}
       >
         <div className="py-6 px-2 text-center">
-          {/* Icon */}
           <div className="mx-auto mb-5 w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center">
             <svg
               className="h-8 w-8 text-slate-400"
@@ -195,7 +270,6 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
             </svg>
           </div>
 
-          {/* Title */}
           <h3 className="text-xl font-semibold text-slate-900 mb-2">
             Login Required
           </h3>
@@ -203,7 +277,6 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
             Please login or create an account to submit your quote.
           </p>
 
-          {/* Buttons */}
           <div className="flex flex-col gap-3">
             <button
               type="button"
@@ -222,7 +295,6 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
             </button>
           </div>
 
-          {/* Cancel */}
           <button
             type="button"
             onClick={handleCancel}
@@ -235,9 +307,6 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  // 🟢 LOGGED IN - Show form with user data
-  // ═══════════════════════════════════════════════════════════════
   return (
     <Modal
       footer={null}
@@ -258,9 +327,6 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
                 Review your information and add any notes.
               </p>
             </div>
-            {/* <span className="inline-flex items-center rounded-full border border-green-100 bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
-              ✓ {formData.user_name || "Logged In"}
-            </span> */}
           </div>
 
           {/* Body */}
@@ -273,6 +339,8 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
                 value={formData.email}
                 onChange={handleChange}
                 disabled={true}
+                required={true}
+                error={errors.email}
                 className="md:col-span-2"
               />
 
@@ -282,13 +350,19 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
                 placeholder="Full name"
                 value={formData.user_name}
                 onChange={handleChange}
+                required={true}
+                error={errors.user_name}
               />
 
               <div className="space-y-2">
                 <label className="text-sm font-medium text-slate-700">
-                  Phone
+                  Phone <span className="text-red-500">*</span>
                 </label>
-                <div className="rounded-xl border border-slate-200 px-3 py-2 shadow-sm bg-white focus-within:border-red-400 focus-within:ring-4 focus-within:ring-red-100">
+                <div
+                  className={`rounded-xl border px-3 py-2 shadow-sm bg-white focus-within:border-red-400 focus-within:ring-4 focus-within:ring-red-100 ${
+                    errors.phone ? "border-red-400" : "border-slate-200"
+                  }`}
+                >
                   <PhoneInput
                     defaultCountry="EG"
                     value={formData.phone}
@@ -296,6 +370,11 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
                     className="!w-full !border-0 !p-0 !shadow-none !outline-none"
                   />
                 </div>
+                {errors.phone && (
+                  <p className="text-red-500 text-xs mt-1 flex items-center gap-1">
+                    <span>⚠</span> {errors.phone}
+                  </p>
+                )}
               </div>
 
               <InputField
@@ -312,6 +391,8 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
                 placeholder="Street, building, etc."
                 value={formData.address}
                 onChange={handleChange}
+                required={true}
+                error={errors.address}
                 className="md:col-span-2"
               />
 
@@ -321,6 +402,8 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
                 placeholder="City"
                 value={formData.city}
                 onChange={handleChange}
+                required={true}
+                error={errors.city}
               />
 
               <InputField
@@ -329,6 +412,8 @@ export default function UserForm({ activeStep, setActiveStep, open, setOpen }) {
                 placeholder="Country / Region"
                 value={formData.region}
                 onChange={handleChange}
+                required={true}
+                error={errors.region}
               />
 
               <div className="space-y-2 md:col-span-2">

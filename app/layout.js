@@ -6,7 +6,8 @@ import SidebarWithToggle from "../components/shared/SidebarWithToggle";
 import AiButton from "../components/shared/AiButton";
 import ReduxProvider from "@/components/ReduxProvider/ReduxProvider";
 import Script from "next/script";
-import QuoteButton from "../components/shared/QuoteList";
+import QuoteButton from "../components/shared/CartBtn";
+import CartButton from "../components/shared/CartBtn";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -78,7 +79,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           <SidebarWithToggle />
           {children}
           <AiButton />
-          <QuoteButton />
+          {/* <QuoteButton /> */}
+          <CartButton />
         </ReduxProvider>
         <CoatechFooter />
       </body>

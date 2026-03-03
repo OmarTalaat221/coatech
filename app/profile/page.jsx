@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import Image from "next/image";
 import {
   Heart,
@@ -18,6 +18,78 @@ import {
 import { useRouter } from "next/navigation";
 import { Modal, message as antMessage } from "antd";
 import axios from "axios";
+
+// ✅ نقل الـ component برا عشان ميتعملش re-create كل مرة
+const RenderParsedProps = React.memo(({ parsed, product_image }) => {
+  if (!parsed || typeof parsed !== "object") return null;
+  return (
+    <div className="bg-pink-50 border border-pink-200 rounded-xl p-4 mb-2 flex flex-col gap-2 shadow-sm min-w-[220px]">
+      {product_image && (
+        <div className="flex justify-center mb-2">
+          <img
+            src={product_image}
+            alt="Product"
+            className="w-24 h-24 object-contain rounded-lg border border-pink-100 shadow"
+            loading="lazy"
+          />
+        </div>
+      )}
+      <div className="grid grid-cols-1 gap-1 text-sm">
+        {Object.entries(parsed).map(([key, value]) => {
+          if (key === "img") return null;
+          if (
+            key === "formData" &&
+            typeof value === "object" &&
+            value !== null
+          ) {
+            return (
+              <div key={key} className="mt-2">
+                <div className="font-semibold text-pink-700 mb-1">
+                  Form Data:
+                </div>
+                <div className="bg-white border border-pink-100 rounded-lg p-3 grid grid-cols-1 gap-1">
+                  {Object.entries(value).map(([fkey, fval]) => (
+                    <div key={fkey} className="flex items-center gap-2">
+                      <span className="font-medium text-gray-700 w-28 capitalize">
+                        {fkey.replace(/_/g, " ")}:
+                      </span>
+                      <span className="text-gray-900">{String(fval)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          }
+          return (
+            <div key={key} className="flex items-center gap-2">
+              <span className="font-medium text-gray-700 w-28 capitalize">
+                {key.replace(/_/g, " ")}:
+              </span>
+              <span className="text-gray-900 break-all">{String(value)}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+});
+
+RenderParsedProps.displayName = "RenderParsedProps";
+
+// ✅ Get status color class - برا الـ component
+const getStatusClass = (status) => {
+  const statusLower = status?.toLowerCase();
+  if (statusLower === "accepted" || statusLower === "approved") {
+    return "bg-green-100 text-green-700";
+  }
+  if (statusLower === "pending" || statusLower === "opened") {
+    return "bg-yellow-100 text-yellow-700";
+  }
+  if (statusLower === "rejected" || statusLower === "declined") {
+    return "bg-red-100 text-red-700";
+  }
+  return "bg-gray-100 text-gray-700";
+};
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -41,7 +113,9 @@ export default function ProfilePage() {
   const [quotes, setQuotes] = useState([]);
   const [quotesLoading, setQuotesLoading] = useState(false);
 
-  // Helper function to get token safely
+  // ✅ Logout confirmation modal
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+
   const getToken = useCallback(() => {
     if (typeof window !== "undefined") {
       return localStorage.getItem("token");
@@ -49,7 +123,6 @@ export default function ProfilePage() {
     return null;
   }, []);
 
-  // Helper function to get user from localStorage safely
   const getStoredUser = useCallback(() => {
     if (typeof window !== "undefined") {
       const userStr = localStorage.getItem("user");
@@ -65,7 +138,6 @@ export default function ProfilePage() {
     return null;
   }, []);
 
-  // Handle unauthorized (401) response
   const handleUnauthorized = useCallback(() => {
     if (typeof window !== "undefined") {
       localStorage.removeItem("token");
@@ -75,7 +147,6 @@ export default function ProfilePage() {
     router.push("/login");
   }, [router]);
 
-  // Fetch user and set initial editFormData
   useEffect(() => {
     const initializeUser = () => {
       const token = getToken();
@@ -87,14 +158,12 @@ export default function ProfilePage() {
         return;
       }
 
-      // Validate user object has required fields
       if (!storedUser.user_id) {
         console.error("Invalid user data in localStorage");
         handleUnauthorized();
         return;
       }
 
-      // Map backend user data to UI structure
       const mappedUser = {
         name: storedUser.user_name || "User",
         email: storedUser.user_email || "",
@@ -129,7 +198,6 @@ export default function ProfilePage() {
     initializeUser();
   }, [router, getToken, getStoredUser, handleUnauthorized]);
 
-  // Fetch quotes
   const fetchQuotes = useCallback(async () => {
     const token = getToken();
     if (!token) return;
@@ -159,7 +227,6 @@ export default function ProfilePage() {
 
       const data = await response.json();
 
-      // Map backend quotes to UI structure
       const mappedQuotes = (data?.data || []).map((q) => ({
         id: q.qoute_id,
         title: q.company_name || q.city || "Quote",
@@ -188,7 +255,6 @@ export default function ProfilePage() {
     }
   }, [isLoading, user, fetchQuotes]);
 
-  // Generate Magic Link and open Dashboard
   const handleDashboardClick = async () => {
     const token = getToken();
     const storedUser = getStoredUser();
@@ -209,17 +275,13 @@ export default function ProfilePage() {
       );
 
       if (response.status === 401) {
-        // handleUnauthorized();
         return;
       }
 
       const data = await response.data;
 
       if (response.status === 200 && data?.magic_link) {
-        // Open the magic link in a new tab
         window.open(data.magic_link, "_blank");
-
-        // Optional: Show success message with expiration info
         const expiresIn = data.expires_in || 600;
         const minutes = Math.floor(expiresIn / 60);
         antMessage.success(
@@ -238,7 +300,6 @@ export default function ProfilePage() {
     }
   };
 
-  // When opening the edit modal, set editFormData to current user values
   const openEditModal = () => {
     if (user) {
       setEditFormData({
@@ -263,7 +324,6 @@ export default function ProfilePage() {
       ...prev,
       [name]: value,
     }));
-    // Clear error for this field when user starts typing
     if (formErrors[name]) {
       setFormErrors((prev) => ({
         ...prev,
@@ -275,12 +335,10 @@ export default function ProfilePage() {
   const handleAvatarChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      // Validate file type
       if (!file.type.startsWith("image/")) {
         antMessage.error("Please select a valid image file");
         return;
       }
-      // Validate file size (max 5MB)
       if (file.size > 5 * 1024 * 1024) {
         antMessage.error("Image size should be less than 5MB");
         return;
@@ -350,7 +408,6 @@ export default function ProfilePage() {
 
     setIsSaving(true);
 
-    // Prepare payload
     const payload = {
       user_id: String(user_id),
       name: editFormData.name.trim(),
@@ -374,7 +431,6 @@ export default function ProfilePage() {
         }
       );
 
-      // Handle 401 Unauthorized
       if (response.status === 401) {
         handleUnauthorized();
         return;
@@ -383,7 +439,6 @@ export default function ProfilePage() {
       const data = await response.json();
 
       if (response.ok && data?.message?.toLowerCase().includes("success")) {
-        // Update localStorage with new user data
         const updatedBackendUser = {
           ...backendUser,
           user_name: editFormData.name.trim(),
@@ -396,7 +451,6 @@ export default function ProfilePage() {
 
         localStorage.setItem("user", JSON.stringify(updatedBackendUser));
 
-        // Update user state
         setUser((prev) => ({
           ...prev,
           name: editFormData.name.trim(),
@@ -413,7 +467,6 @@ export default function ProfilePage() {
           },
         }));
 
-        // Close modal and reset form
         setIsEditModalOpen(false);
         setNewAvatar(null);
         setAvatarPreview(null);
@@ -459,106 +512,27 @@ export default function ProfilePage() {
     setIsEditModalOpen(false);
   };
 
-  // Logout handler
+  // ✅ إصلاح الـ Logout - بدون Modal.confirm
   const handleLogout = () => {
-    Modal.confirm({
-      title: "Logout",
-      content: "Are you sure you want to logout?",
-      okText: "Yes, Logout",
-      cancelText: "Cancel",
-      okButtonProps: {
-        danger: true,
-      },
-      onOk: () => {
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
-        }
-        antMessage.success("Logged out successfully");
-        router.push("/login");
-      },
-    });
+    setIsLogoutModalOpen(true);
   };
 
-  // Open quote details modal
+  const confirmLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    antMessage.success("Logged out successfully");
+    setIsLogoutModalOpen(false);
+    router.push("/login");
+  };
+
   const handleOpenQuoteModal = (quote) => {
     setSelectedQuote(quote);
     setIsQuoteModalOpen(true);
   };
 
-  // Close quote details modal
   const handleCloseQuoteModal = () => {
     setSelectedQuote(null);
     setIsQuoteModalOpen(false);
-  };
-
-  // Helper to render parsed props as a pretty card
-  function RenderParsedProps({ parsed, product_image }) {
-    if (!parsed || typeof parsed !== "object") return null;
-    return (
-      <div className="bg-pink-50 border border-pink-200 rounded-xl p-4 mb-2 flex flex-col gap-2 shadow-sm min-w-[220px]">
-        {product_image && (
-          <div className="flex justify-center mb-2">
-            <img
-              src={product_image}
-              alt="Product"
-              className="w-24 h-24 object-contain rounded-lg border border-pink-100 shadow"
-            />
-          </div>
-        )}
-        <div className="grid grid-cols-1 gap-1 text-sm">
-          {Object.entries(parsed).map(([key, value]) => {
-            if (key === "img") return null;
-            if (
-              key === "formData" &&
-              typeof value === "object" &&
-              value !== null
-            ) {
-              return (
-                <div key={key} className="mt-2">
-                  <div className="font-semibold text-pink-700 mb-1">
-                    Form Data:
-                  </div>
-                  <div className="bg-white border border-pink-100 rounded-lg p-3 grid grid-cols-1 gap-1">
-                    {Object.entries(value).map(([fkey, fval]) => (
-                      <div key={fkey} className="flex items-center gap-2">
-                        <span className="font-medium text-gray-700 w-28 capitalize">
-                          {fkey.replace(/_/g, " ")}:
-                        </span>
-                        <span className="text-gray-900">{String(fval)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            }
-            return (
-              <div key={key} className="flex items-center gap-2">
-                <span className="font-medium text-gray-700 w-28 capitalize">
-                  {key.replace(/_/g, " ")}:
-                </span>
-                <span className="text-gray-900 break-all">{String(value)}</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
-  // Get status color class
-  const getStatusClass = (status) => {
-    const statusLower = status?.toLowerCase();
-    if (statusLower === "accepted" || statusLower === "approved") {
-      return "bg-green-100 text-green-700";
-    }
-    if (statusLower === "pending" || statusLower === "opened") {
-      return "bg-yellow-100 text-yellow-700";
-    }
-    if (statusLower === "rejected" || statusLower === "declined") {
-      return "bg-red-100 text-red-700";
-    }
-    return "bg-gray-100 text-gray-700";
   };
 
   if (isLoading) {
@@ -588,9 +562,6 @@ export default function ProfilePage() {
           <div className="text-xl font-semibold text-red-500">
             Loading Profile...
           </div>
-          <div className="text-gray-500">
-            Please wait while we load your profile.
-          </div>
         </div>
       </div>
     );
@@ -604,10 +575,9 @@ export default function ProfilePage() {
           <div className="text-xl font-semibold text-red-500">
             Unable to load profile
           </div>
-          <div className="text-gray-500">Please try logging in again.</div>
           <button
             onClick={() => router.push("/login")}
-            className="px-6 py-2 rounded-full bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold shadow hover:from-red-600 hover:to-red-700 transition-all duration-200"
+            className="px-6 py-2 rounded-full bg-red-500 text-white font-semibold shadow hover:bg-red-600 transition-all"
           >
             Go to Login
           </button>
@@ -618,14 +588,14 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-red-100 via-pink-100 to-orange-100 px-0 py-0 relative overflow-x-hidden">
-      {/* Background decorative elements */}
+      {/* ✅ تقليل الـ blur */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-        <div className="absolute -bottom-40 -left-40 w-[32rem] h-[32rem] bg-gradient-to-tr from-orange-200 to-red-200 rounded-full opacity-20 blur-3xl"></div>
+        <div className="absolute -bottom-40 -left-40 w-[32rem] h-[32rem] bg-gradient-to-tr from-orange-200 to-red-200 rounded-full opacity-20"></div>
       </div>
 
       <div className="relative w-full max-w-7xl mx-auto py-12 px-2 sm:px-6 lg:px-12 flex flex-col gap-10">
-        {/* Profile Overview */}
-        <div className="w-full flex flex-col md:flex-row items-center md:items-end gap-8 bg-white/80 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/30 p-8 md:p-12">
+        {/* Profile Overview - ✅ تقليل backdrop-blur */}
+        <div className="w-full flex flex-col md:flex-row items-center md:items-end gap-8 bg-white/90 rounded-3xl shadow-xl border border-white/30 p-8 md:p-12">
           <div className="flex-shrink-0 flex flex-col items-center md:items-start">
             <div className="w-40 h-40 rounded-full bg-gray-100 border-4 border-white shadow-lg overflow-hidden flex items-center justify-center mb-4">
               {user.avatar ? (
@@ -643,7 +613,7 @@ export default function ProfilePage() {
             <button
               onClick={handleDashboardClick}
               disabled={isDashboardLoading}
-              className="mt-2 px-6 py-2 rounded-full bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold shadow hover:from-red-600 hover:to-red-700 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="mt-2 px-6 py-2 rounded-full bg-red-500 text-white font-semibold shadow hover:bg-red-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               {isDashboardLoading ? (
                 <>
@@ -659,13 +629,13 @@ export default function ProfilePage() {
             </button>
             <button
               onClick={openEditModal}
-              className="mt-2 px-6 py-2 rounded-full bg-gradient-to-r from-red-500 to-red-500 text-white font-semibold shadow hover:from-red-600 hover:to-red-700 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2"
+              className="mt-2 px-6 py-2 rounded-full bg-red-500 text-white font-semibold shadow hover:bg-red-600 transition-all"
             >
               Edit Profile
             </button>
             <button
               onClick={handleLogout}
-              className="mt-3 px-6 py-2 rounded-full bg-gradient-to-r from-gray-400 to-gray-600 text-white font-semibold shadow hover:from-gray-500 hover:to-gray-700 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 flex items-center gap-2"
+              className="mt-3 px-6 py-2 rounded-full bg-gray-500 text-white font-semibold shadow hover:bg-gray-600 transition-all flex items-center gap-2"
               type="button"
             >
               <LogOut className="w-5 h-5" />
@@ -673,7 +643,7 @@ export default function ProfilePage() {
             </button>
           </div>
           <div className="flex-1 flex flex-col items-center md:items-start">
-            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-800 mb-2 flex items-center gap-2 drop-shadow">
+            <h2 className="text-3xl md:text-4xl font-extrabold text-gray-800 mb-2 flex items-center gap-2">
               <User className="w-7 h-7 text-red-400" /> {user.name}
             </h2>
             <p className="text-gray-500 mb-2 text-center md:text-left text-lg">
@@ -691,7 +661,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Account Settings Section */}
-        <div className="w-full bg-white/80 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/30 p-8">
+        <div className="w-full bg-white/90 rounded-3xl shadow-xl border border-white/30 p-8">
           <div className="flex items-center gap-2 mb-6">
             <Settings className="w-6 h-6 text-gray-400" />
             <h3 className="text-xl font-bold text-gray-800">Account Info</h3>
@@ -733,7 +703,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Recent Quotes Section */}
-        <div className="w-full bg-white/80 backdrop-blur-2xl rounded-3xl shadow-2xl border border-white/30 p-8">
+        <div className="w-full bg-white/90 rounded-3xl shadow-xl border border-white/30 p-8">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-2">
               <FileText className="w-6 h-6 text-red-400" />
@@ -742,7 +712,7 @@ export default function ProfilePage() {
             <button
               onClick={fetchQuotes}
               disabled={quotesLoading}
-              className="flex items-center gap-2 px-4 py-2 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium text-sm transition-all duration-200 disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium text-sm transition-all disabled:opacity-50"
             >
               <RefreshCw
                 className={`w-4 h-4 ${quotesLoading ? "animate-spin" : ""}`}
@@ -782,7 +752,6 @@ export default function ProfilePage() {
                       key={quote.id}
                       className="hover:bg-red-50 transition-colors cursor-pointer"
                       onClick={() => handleOpenQuoteModal(quote)}
-                      title="View quote details"
                     >
                       <td className="py-3 px-4 font-medium truncate max-w-xs">
                         {quote.title}
@@ -805,7 +774,37 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Edit Profile Modal - Ant Design */}
+      {/* ✅ Logout Confirmation Modal - Custom بدل Modal.confirm */}
+      <Modal
+        open={isLogoutModalOpen}
+        onCancel={() => setIsLogoutModalOpen(false)}
+        footer={null}
+        width={400}
+        centered
+        closeIcon={<X className="w-5 h-5 text-gray-500" />}
+      >
+        <div className="p-6 text-center">
+          <LogOut className="w-16 h-16 text-red-400 mx-auto mb-4" />
+          <h3 className="text-xl font-bold text-gray-800 mb-2">Logout</h3>
+          <p className="text-gray-500 mb-6">Are you sure you want to logout?</p>
+          <div className="flex gap-4">
+            <button
+              onClick={() => setIsLogoutModalOpen(false)}
+              className="flex-1 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-xl transition-all"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={confirmLogout}
+              className="flex-1 py-3 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-xl transition-all"
+            >
+              Yes, Logout
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Edit Profile Modal */}
       <Modal
         open={isEditModalOpen}
         onCancel={handleCancelEdit}
@@ -813,24 +812,24 @@ export default function ProfilePage() {
         width={800}
         centered
         closeIcon={<X className="w-6 h-6 text-gray-500" />}
-        bodyStyle={{
-          maxHeight: "70vh",
-          overflowY: "auto",
-          padding: 0,
+        styles={{
+          body: {
+            maxHeight: "70vh",
+            overflowY: "auto",
+            padding: 0,
+          },
         }}
-        className="custom-profile-modal"
         maskClosable={!isSaving}
         closable={!isSaving}
       >
-        <div className="w-full bg-white/95 backdrop-blur-2xl">
+        <div className="w-full bg-white">
           <div className="flex items-center justify-between p-8 pb-6">
             <h2 className="text-2xl font-bold text-gray-800">Edit Profile</h2>
           </div>
 
           <div className="px-8 pb-8 space-y-6">
-            {/* Profile Image Upload */}
             <div className="flex flex-col items-center">
-              <div className="relative w-32 h-32 rounded-full bg-gray-100 border-4 border-white shadow-lg overflow-hidden flex items-center justify-center mb-4">
+              <div className="relative w-32 h-32 rounded-full bg-gray-100 border-4 border-white shadow-lg flex items-center justify-center mb-4">
                 {avatarPreview || user.avatar ? (
                   <Image
                     src={avatarPreview || user.avatar}
@@ -853,156 +852,110 @@ export default function ProfilePage() {
                   />
                 </label>
               </div>
-              <p className="text-sm text-gray-500">
-                Click the camera icon to change your profile picture
-              </p>
             </div>
 
-            {/* Form Fields */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label
-                  htmlFor="edit-name"
-                  className="block text-sm font-semibold text-gray-700 mb-2"
-                >
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Full Name <span className="text-red-500">*</span>
                 </label>
                 <input
-                  id="edit-name"
                   name="name"
                   type="text"
                   value={editFormData?.name || ""}
                   onChange={handleEditFormChange}
                   disabled={isSaving}
-                  className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white/80 text-gray-900 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
-                    formErrors.name
-                      ? "border-red-400"
-                      : "border-gray-200 hover:border-red-200"
+                  className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 bg-white text-gray-900 transition-all disabled:opacity-50 ${
+                    formErrors.name ? "border-red-400" : "border-gray-200"
                   }`}
                   placeholder="Enter your full name"
                 />
                 {formErrors.name && (
-                  <p className="text-red-500 text-sm mt-2 flex items-center">
-                    <span className="mr-1">⚠</span>
-                    {formErrors.name}
-                  </p>
+                  <p className="text-red-500 text-sm mt-2">{formErrors.name}</p>
                 )}
               </div>
 
               <div>
-                <label
-                  htmlFor="edit-email"
-                  className="block text-sm font-semibold text-gray-700 mb-2"
-                >
-                  Email Address <span className="text-red-500">*</span>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Email Address
                 </label>
                 <input
-                  id="edit-email"
                   name="email"
                   type="email"
                   value={editFormData?.email || ""}
-                  onChange={handleEditFormChange}
                   disabled={true}
-                  className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-gray-100 text-gray-600 transition-all duration-200 cursor-not-allowed ${
-                    formErrors.email ? "border-red-400" : "border-gray-200"
-                  }`}
-                  placeholder="Enter your email"
+                  className="w-full px-4 py-3 rounded-xl border-2 bg-gray-100 text-gray-600 cursor-not-allowed border-gray-200"
                 />
                 <p className="text-gray-400 text-xs mt-1">
                   Email cannot be changed
                 </p>
-                {formErrors.email && (
-                  <p className="text-red-500 text-sm mt-2 flex items-center">
-                    <span className="mr-1">⚠</span>
-                    {formErrors.email}
-                  </p>
-                )}
               </div>
 
               <div>
-                <label
-                  htmlFor="edit-phone"
-                  className="block text-sm font-semibold text-gray-700 mb-2"
-                >
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Phone Number <span className="text-red-500">*</span>
                 </label>
                 <input
-                  id="edit-phone"
                   name="phone"
                   type="tel"
                   value={editFormData?.phone || ""}
                   onChange={handleEditFormChange}
                   disabled={isSaving}
-                  className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white/80 text-gray-900 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
-                    formErrors.phone
-                      ? "border-red-400"
-                      : "border-gray-200 hover:border-red-200"
+                  className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 bg-white text-gray-900 transition-all disabled:opacity-50 ${
+                    formErrors.phone ? "border-red-400" : "border-gray-200"
                   }`}
                   placeholder="Enter your phone number"
                 />
                 {formErrors.phone && (
-                  <p className="text-red-500 text-sm mt-2 flex items-center">
-                    <span className="mr-1">⚠</span>
+                  <p className="text-red-500 text-sm mt-2">
                     {formErrors.phone}
                   </p>
                 )}
               </div>
 
               <div>
-                <label
-                  htmlFor="edit-company"
-                  className="block text-sm font-semibold text-gray-700 mb-2"
-                >
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Company
                 </label>
                 <input
-                  id="edit-company"
                   name="company"
                   type="text"
                   value={editFormData?.company || ""}
                   onChange={handleEditFormChange}
                   disabled={isSaving}
-                  className="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white/80 text-gray-900 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed border-gray-200 hover:border-red-200"
+                  className="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 bg-white text-gray-900 transition-all disabled:opacity-50 border-gray-200"
                   placeholder="Enter your company name"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label
-                  htmlFor="edit-address"
-                  className="block text-sm font-semibold text-gray-700 mb-2"
-                >
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
                   Address <span className="text-red-500">*</span>
                 </label>
                 <textarea
-                  id="edit-address"
                   name="address"
                   value={editFormData?.address || ""}
                   onChange={handleEditFormChange}
                   disabled={isSaving}
                   rows={3}
-                  className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 bg-white/80 text-gray-900 transition-all duration-200 resize-none disabled:opacity-50 disabled:cursor-not-allowed ${
-                    formErrors.address
-                      ? "border-red-400"
-                      : "border-gray-200 hover:border-red-200"
+                  className={`w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 bg-white text-gray-900 transition-all resize-none disabled:opacity-50 ${
+                    formErrors.address ? "border-red-400" : "border-gray-200"
                   }`}
                   placeholder="Enter your address"
                 />
                 {formErrors.address && (
-                  <p className="text-red-500 text-sm mt-2 flex items-center">
-                    <span className="mr-1">⚠</span>
+                  <p className="text-red-500 text-sm mt-2">
                     {formErrors.address}
                   </p>
                 )}
               </div>
             </div>
 
-            {/* Action Buttons */}
             <div className="flex gap-4 pt-4">
               <button
                 onClick={handleSaveProfile}
                 disabled={isSaving}
-                className="flex-1 py-3 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-semibold rounded-xl shadow-lg transition-all duration-200 transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-2"
+                className="flex-1 py-3 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-xl shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {isSaving ? (
                   <>
@@ -1016,7 +969,7 @@ export default function ProfilePage() {
               <button
                 onClick={handleCancelEdit}
                 disabled={isSaving}
-                className="flex-1 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-xl transition-all disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -1025,7 +978,7 @@ export default function ProfilePage() {
         </div>
       </Modal>
 
-      {/* Quote Details Modal - Ant Design */}
+      {/* Quote Details Modal */}
       <Modal
         open={isQuoteModalOpen}
         onCancel={handleCloseQuoteModal}
@@ -1033,15 +986,16 @@ export default function ProfilePage() {
         width={1200}
         centered
         closeIcon={<X className="w-6 h-6 text-gray-500" />}
-        bodyStyle={{
-          maxHeight: "70vh",
-          overflowY: "auto",
-          padding: 0,
+        styles={{
+          body: {
+            maxHeight: "70vh",
+            overflowY: "auto",
+            padding: 0,
+          },
         }}
-        className="custom-quote-modal"
       >
-        <div className="w-full bg-white/95 backdrop-blur-2xl">
-          <div className="flex items-center justify-between p-8 pb-6">
+        <div className="w-full bg-white">
+          <div className="p-8 pb-6">
             <h2 className="text-2xl font-bold text-gray-800">Quote Details</h2>
           </div>
 
@@ -1158,7 +1112,7 @@ export default function ProfilePage() {
               <div className="flex justify-end mt-6 pt-4 border-t">
                 <button
                   onClick={handleCloseQuoteModal}
-                  className="px-6 py-2 rounded-full bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold shadow hover:from-red-600 hover:to-red-700 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2"
+                  className="px-6 py-2 rounded-full bg-red-500 text-white font-semibold shadow hover:bg-red-600 transition-all"
                 >
                   Close
                 </button>
@@ -1167,66 +1121,6 @@ export default function ProfilePage() {
           )}
         </div>
       </Modal>
-
-      <style jsx global>{`
-        .custom-profile-modal .ant-modal-content,
-        .custom-quote-modal .ant-modal-content {
-          border-radius: 24px;
-          overflow: hidden;
-          padding: 0;
-          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-        }
-
-        .custom-profile-modal .ant-modal-close,
-        .custom-quote-modal .ant-modal-close {
-          top: 24px;
-          right: 24px;
-          width: 40px;
-          height: 40px;
-          border-radius: 50%;
-          background: rgba(0, 0, 0, 0.05);
-          transition: all 0.3s;
-        }
-
-        .custom-profile-modal .ant-modal-close:hover,
-        .custom-quote-modal .ant-modal-close:hover {
-          background: rgba(0, 0, 0, 0.1);
-          transform: rotate(90deg);
-        }
-
-        .custom-profile-modal .ant-modal-close-x,
-        .custom-quote-modal .ant-modal-close-x {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 100%;
-          height: 100%;
-        }
-
-        /* Custom scrollbar */
-        .ant-modal-body::-webkit-scrollbar {
-          width: 8px;
-        }
-
-        .ant-modal-body::-webkit-scrollbar-track {
-          background: rgba(0, 0, 0, 0.05);
-          border-radius: 10px;
-        }
-
-        .ant-modal-body::-webkit-scrollbar-thumb {
-          background: linear-gradient(180deg, #ef4444, #dc2626);
-          border-radius: 10px;
-        }
-
-        .ant-modal-body::-webkit-scrollbar-thumb:hover {
-          background: linear-gradient(180deg, #dc2626, #b91c1c);
-        }
-
-        /* Ensure body doesn't scroll when modal is open */
-        .ant-modal-wrap {
-          overflow-y: auto;
-        }
-      `}</style>
     </div>
   );
 }

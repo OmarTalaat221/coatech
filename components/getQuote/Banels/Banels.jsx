@@ -123,18 +123,21 @@ export default function Banels({ activeStep, setActiveStep }) {
 
   return (
     <div className="flex flex-col gap-4 my-6">
-      <div className="flex justify-end !me-3 items-center">
-        <div className="flex gap-3 items-center">
-          <div
-            onClick={() => setActiveStep(1)}
-            className="relative shadow w-[30px] h-[30px] !right-0 flex justify-center items-center rounded-full"
-          >
-            <FaCartPlus className="text-xl text-gray-600" />
-            <div className="absolute -top-3 -right-3 bg-blue-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full">
-              {cart?.length > 0 ? cart?.length : 0}
-            </div>
-          </div>
-        </div>
+      {/* ✅ Simple Cart Icon */}
+      <div className="flex justify-end mb-4">
+        <button
+          onClick={() => setActiveStep(1)}
+          className="relative p-3 rounded-full bg-[#092143] hover:bg-[#0d2d5a] shadow-lg transition-all duration-300 cursor-pointer group"
+        >
+          <FaCartPlus className="text-xl text-white group-hover:scale-110 transition-transform" />
+
+          {/* Badge */}
+          {cart?.length > 0 && (
+            <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-[20px] h-5 px-1 bg-[#e82f3c] text-white text-[10px] font-bold rounded-full border-2 border-white">
+              {cart.length}
+            </span>
+          )}
+        </button>
       </div>
 
       <div
