@@ -11,6 +11,7 @@ import "react-phone-number-input/style.css";
 import { useDispatch, useSelector } from "react-redux";
 import useBanelsHook from "@/hooks/useBanels";
 import UserForm from "../UserForm/UserForm";
+import { useRouter } from "next/navigation";
 
 export default function Summary({ activeStep, setActiveStep }) {
   const userData =
@@ -21,16 +22,16 @@ export default function Summary({ activeStep, setActiveStep }) {
   const { setBanels, banels } = useBanelsHook();
   const [openUserModal, setOpenUserModal] = useState(false);
 
-  // Initialize selectedBanels from localStorage
   const [selectedBanels, setSelectedBanels] = useState(() => {
     const storedItems = localStorage.getItem("COATECH_CART_ITEMS");
     return storedItems ? JSON.parse(storedItems) : [];
   });
 
-  // Update banels when selectedBanels changes
   useEffect(() => {
     setBanels(selectedBanels);
   }, [selectedBanels, setBanels]);
+
+  const router = useRouter();
 
   const columns = [
     {
@@ -181,7 +182,7 @@ export default function Summary({ activeStep, setActiveStep }) {
         <div className="flex items-center gap-2">
           <button
             className="px-3 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition disabled:opacity-50"
-            onClick={() => setActiveStep((prev) => prev - 1)}
+            onClick={() => setActiveStep(activeStep - 1)}
             disabled={activeStep === 0}
           >
             <FaAnglesLeft />
@@ -203,11 +204,12 @@ export default function Summary({ activeStep, setActiveStep }) {
               No Colors Selected
             </h3>
             <p className="text-gray-500 text-center max-w-md">
-              You haven’t chosen any colors yet. Please go back and select your
+              You haven't chosen any colors yet. Please go back and select your
               colors to generate a quotation.
             </p>
+            {/* ✅ التعديل هنا */}
             <button
-              onClick={() => setActiveStep((prev) => prev - 1)}
+              onClick={() => setActiveStep(activeStep - 1)}
               className="mt-6 px-4 py-2 bg-[#E82F3C] text-white rounded-md hover:bg-red-700 transition"
             >
               Go Back to Selection

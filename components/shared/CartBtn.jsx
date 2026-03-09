@@ -38,7 +38,7 @@ const CartButton = () => {
     <Tooltip title="View Cart">
       <div className="fixed bottom-[10rem] md:bottom-28 right-6 z-50">
         <Link
-          href="/get-quote?step=1"
+          href="/get-quote?step=2"
           className="relative flex items-center gap-2 w-14 h-14 rounded-full py-2 px-4 shadow-lg bg-[#e82f3c] hover:bg-[#d12936] text-white transition-all"
           aria-label="View Cart"
         >

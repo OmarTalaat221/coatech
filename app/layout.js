@@ -8,6 +8,7 @@ import ReduxProvider from "@/components/ReduxProvider/ReduxProvider";
 import Script from "next/script";
 import QuoteButton from "../components/shared/CartBtn";
 import CartButton from "../components/shared/CartBtn";
+import { ToastContainer } from "react-toastify";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -83,6 +84,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           <CartButton />
         </ReduxProvider>
         <CoatechFooter />
+        <ToastContainer />
       </body>
     </html>
   );

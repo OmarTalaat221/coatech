@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import Image from "next/image";
 import {
   Heart,
@@ -18,8 +18,10 @@ import {
 import { useRouter } from "next/navigation";
 import { Modal, message as antMessage } from "antd";
 import axios from "axios";
+import { base_url } from "@/components/base_url/base_url";
+import { toast } from "react-toastify";
 
-// ✅ نقل الـ component برا عشان ميتعملش re-create كل مرة
+// ✅ Component منفصل للـ Props
 const RenderParsedProps = React.memo(({ parsed, product_image }) => {
   if (!parsed || typeof parsed !== "object") return null;
   return (
@@ -76,7 +78,7 @@ const RenderParsedProps = React.memo(({ parsed, product_image }) => {
 
 RenderParsedProps.displayName = "RenderParsedProps";
 
-// ✅ Get status color class - برا الـ component
+// ✅ Get status color class
 const getStatusClass = (status) => {
   const statusLower = status?.toLowerCase();
   if (statusLower === "accepted" || statusLower === "approved") {
@@ -113,7 +115,7 @@ export default function ProfilePage() {
   const [quotes, setQuotes] = useState([]);
   const [quotesLoading, setQuotesLoading] = useState(false);
 
-  // ✅ Logout confirmation modal
+  // Logout confirmation modal
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
 
   const getToken = useCallback(() => {
@@ -143,7 +145,7 @@ export default function ProfilePage() {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
     }
-    antMessage.error("Session expired. Please login again.");
+    toast.error("Session expired. Please login again.");
     router.push("/login");
   }, [router]);
 
@@ -205,16 +207,13 @@ export default function ProfilePage() {
     setQuotesLoading(true);
 
     try {
-      const response = await fetch(
-        "https://camp-coding.site/coatech/user/qoutes/list.php",
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      const response = await fetch(`${base_url}user/qoutes/list.php`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       if (response.status === 401) {
         handleUnauthorized();
@@ -243,7 +242,7 @@ export default function ProfilePage() {
       setQuotes(mappedQuotes);
     } catch (err) {
       console.error("Error fetching quotes:", err);
-      antMessage.error("Failed to load quotes");
+      toast.error("Failed to load quotes");
     } finally {
       setQuotesLoading(false);
     }
@@ -261,7 +260,7 @@ export default function ProfilePage() {
     const user_id = storedUser?.user_id;
 
     if (!token || !user_id) {
-      antMessage.error("Authentication required. Please login again.");
+      toast.error("Authentication required. Please login again.");
       router.push("/login");
       return;
     }
@@ -270,21 +269,27 @@ export default function ProfilePage() {
 
     try {
       const response = await axios.post(
-        "https://camp-coding.site/coatech/user/user/generate_magic_link.php",
-        JSON.stringify({ user_id: String(user_id) })
+        `${base_url}user/user/generate_magic_link.php`,
+        JSON.stringify({ user_id: String(user_id) }),
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
       );
 
       if (response.status === 401) {
+        handleUnauthorized();
         return;
       }
 
-      const data = await response.data;
+      const data = response.data;
 
       if (response.status === 200 && data?.magic_link) {
         window.open(data.magic_link, "_blank");
         const expiresIn = data.expires_in || 600;
         const minutes = Math.floor(expiresIn / 60);
-        antMessage.success(
+        toast.success(
           `Dashboard link generated! Valid for ${minutes} minutes.`
         );
       } else {
@@ -292,9 +297,7 @@ export default function ProfilePage() {
       }
     } catch (err) {
       console.error("Error generating magic link:", err);
-      antMessage.error(
-        err.message || "Failed to open dashboard. Please try again."
-      );
+      toast.error(err.message || "Failed to open dashboard. Please try again.");
     } finally {
       setIsDashboardLoading(false);
     }
@@ -336,11 +339,11 @@ export default function ProfilePage() {
     const file = e.target.files[0];
     if (file) {
       if (!file.type.startsWith("image/")) {
-        antMessage.error("Please select a valid image file");
+        toast.error("Please select a valid image file");
         return;
       }
       if (file.size > 5 * 1024 * 1024) {
-        antMessage.error("Image size should be less than 5MB");
+        toast.error("Image size should be less than 5MB");
         return;
       }
       setNewAvatar(file);
@@ -392,7 +395,7 @@ export default function ProfilePage() {
 
     const token = getToken();
     if (!token) {
-      antMessage.error("Authentication required. Please login again.");
+      toast.error("Authentication required. Please login again.");
       router.push("/login");
       return;
     }
@@ -401,16 +404,17 @@ export default function ProfilePage() {
     const user_id = backendUser?.user_id;
 
     if (!user_id) {
-      antMessage.error("User ID not found. Please login again.");
+      toast.error("User ID not found. Please login again.");
       handleUnauthorized();
       return;
     }
 
     setIsSaving(true);
 
+    // ✅ تحديث الـ payload حسب الـ API الجديد
     const payload = {
       user_id: String(user_id),
-      name: editFormData.name.trim(),
+      user_name: editFormData.name.trim(),
       phone: editFormData.phone.trim(),
       address: editFormData.address.trim(),
       country: editFormData.country?.trim() || "",
@@ -419,17 +423,15 @@ export default function ProfilePage() {
     };
 
     try {
-      const response = await fetch(
-        "https://camp-coding.site/coatech/user/user/update.php",
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(payload),
-        }
-      );
+      // ✅ تحديث الـ API endpoint
+      const response = await fetch(`${base_url}user/user/edit_profile.php`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
 
       if (response.status === 401) {
         handleUnauthorized();
@@ -438,7 +440,11 @@ export default function ProfilePage() {
 
       const data = await response.json();
 
-      if (response.ok && data?.message?.toLowerCase().includes("success")) {
+      if (
+        response.ok &&
+        (data?.status === "success" ||
+          data?.message?.toLowerCase().includes("success"))
+      ) {
         const updatedBackendUser = {
           ...backendUser,
           user_name: editFormData.name.trim(),
@@ -472,13 +478,13 @@ export default function ProfilePage() {
         setAvatarPreview(null);
         setFormErrors({});
 
-        antMessage.success("Profile updated successfully!");
+        toast.success(data?.message || "Profile updated successfully!");
       } else {
-        antMessage.error(data?.message || "Failed to update profile.");
+        toast.error(data?.message || "Failed to update profile.");
       }
     } catch (err) {
       console.error("Error updating profile:", err);
-      antMessage.error("Error updating profile. Please try again.");
+      toast.error("Error updating profile. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -512,7 +518,6 @@ export default function ProfilePage() {
     setIsEditModalOpen(false);
   };
 
-  // ✅ إصلاح الـ Logout - بدون Modal.confirm
   const handleLogout = () => {
     setIsLogoutModalOpen(true);
   };
@@ -520,7 +525,7 @@ export default function ProfilePage() {
   const confirmLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    antMessage.success("Logged out successfully");
+    toast.success("Logged out successfully");
     setIsLogoutModalOpen(false);
     router.push("/login");
   };
@@ -588,13 +593,12 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-red-100 via-pink-100 to-orange-100 px-0 py-0 relative overflow-x-hidden">
-      {/* ✅ تقليل الـ blur */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
         <div className="absolute -bottom-40 -left-40 w-[32rem] h-[32rem] bg-gradient-to-tr from-orange-200 to-red-200 rounded-full opacity-20"></div>
       </div>
 
       <div className="relative w-full max-w-7xl mx-auto py-12 px-2 sm:px-6 lg:px-12 flex flex-col gap-10">
-        {/* Profile Overview - ✅ تقليل backdrop-blur */}
+        {/* Profile Overview */}
         <div className="w-full flex flex-col md:flex-row items-center md:items-end gap-8 bg-white/90 rounded-3xl shadow-xl border border-white/30 p-8 md:p-12">
           <div className="flex-shrink-0 flex flex-col items-center md:items-start">
             <div className="w-40 h-40 rounded-full bg-gray-100 border-4 border-white shadow-lg overflow-hidden flex items-center justify-center mb-4">
@@ -688,15 +692,27 @@ export default function ProfilePage() {
               </span>
             </div>
             <div className="flex flex-col">
-              <span className="text-gray-500 text-sm mb-1">Member Since</span>
+              <span className="text-gray-500 text-sm mb-1">Country</span>
               <span className="font-medium text-gray-800">
-                {user.account.memberSince}
+                {user.account.country || "Not set"}
               </span>
             </div>
             <div className="flex flex-col">
-              <span className="text-gray-500 text-sm mb-1">Tier</span>
-              <span className="font-medium text-yellow-600">
-                {user.account.tier}
+              <span className="text-gray-500 text-sm mb-1">City</span>
+              <span className="font-medium text-gray-800">
+                {user.account.city || "Not set"}
+              </span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-gray-500 text-sm mb-1">Company</span>
+              <span className="font-medium text-gray-800">
+                {user.account.company || "Not set"}
+              </span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-gray-500 text-sm mb-1">Member Since</span>
+              <span className="font-medium text-gray-800">
+                {user.account.memberSince}
               </span>
             </div>
           </div>
@@ -774,7 +790,7 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* ✅ Logout Confirmation Modal - Custom بدل Modal.confirm */}
+      {/* Logout Confirmation Modal */}
       <Modal
         open={isLogoutModalOpen}
         onCancel={() => setIsLogoutModalOpen(false)}
@@ -828,32 +844,6 @@ export default function ProfilePage() {
           </div>
 
           <div className="px-8 pb-8 space-y-6">
-            <div className="flex flex-col items-center">
-              <div className="relative w-32 h-32 rounded-full bg-gray-100 border-4 border-white shadow-lg flex items-center justify-center mb-4">
-                {avatarPreview || user.avatar ? (
-                  <Image
-                    src={avatarPreview || user.avatar}
-                    alt="Profile"
-                    width={128}
-                    height={128}
-                    className="object-cover w-full h-full"
-                  />
-                ) : (
-                  <User className="w-16 h-16 text-gray-400" />
-                )}
-                <label className="absolute bottom-0 right-0 bg-red-500 text-white p-2 rounded-full cursor-pointer hover:bg-red-600 transition-colors">
-                  <Camera className="w-4 h-4" />
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleAvatarChange}
-                    className="hidden"
-                    disabled={isSaving}
-                  />
-                </label>
-              </div>
-            </div>
-
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
@@ -925,6 +915,36 @@ export default function ProfilePage() {
                   disabled={isSaving}
                   className="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 bg-white text-gray-900 transition-all disabled:opacity-50 border-gray-200"
                   placeholder="Enter your company name"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Country
+                </label>
+                <input
+                  name="country"
+                  type="text"
+                  value={editFormData?.country || ""}
+                  onChange={handleEditFormChange}
+                  disabled={isSaving}
+                  className="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 bg-white text-gray-900 transition-all disabled:opacity-50 border-gray-200"
+                  placeholder="Enter your country"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  City
+                </label>
+                <input
+                  name="city"
+                  type="text"
+                  value={editFormData?.city || ""}
+                  onChange={handleEditFormChange}
+                  disabled={isSaving}
+                  className="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-red-400 bg-white text-gray-900 transition-all disabled:opacity-50 border-gray-200"
+                  placeholder="Enter your city"
                 />
               </div>
 

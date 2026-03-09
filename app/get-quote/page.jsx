@@ -1,5 +1,6 @@
 "use client";
-import React, { lazy, Suspense, useState } from "react";
+import React, { lazy, Suspense, useState, useEffect } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { ToastContainer } from "react-toastify";
 import { Spin } from "antd";
 import useCartHook from "@/hooks/useCart";
@@ -7,9 +8,30 @@ import Banels from "@/components/getQuote/Banels/Banels";
 import Summary from "@/components/getQuote/Summary/Summary";
 
 export default function App() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
   const [activeStep, setActiveStep] = useState(0);
   const [numberOfBanels, setNumberOfBanels] = useState(0);
   const { setCart, cart } = useCartHook();
+
+  // تحديث الـ state بناءً على الـ URL
+  useEffect(() => {
+    const stepFromUrl = searchParams.get("step");
+
+    if (stepFromUrl === "2") {
+      setActiveStep(1);
+    } else {
+      // لو مفيش step أو step=1 يروح للـ Banels
+      setActiveStep(0);
+    }
+  }, [searchParams]);
+
+  // تحديث الـ URL لما الـ step يتغير
+  const handleStepChange = (stepId) => {
+    setActiveStep(stepId);
+    router.push(`/get-quote?step=${stepId + 1}`, { scroll: false });
+  };
 
   const steps = [
     { id: 0, title: "Get a quote" },
@@ -19,10 +41,10 @@ export default function App() {
   return (
     <>
       <div className="p-3 md:p-6">
-        <ol className="flex items-center w-full p-3 space-x-2  text-xs md:text-sm font-medium text-center text-white bg-[rgba(9,33,67,1)] border border-gray-700 rounded-lg shadow-sm sm:text-base sm:p-4 sm:space-x-4 rtl:space-x-reverse">
+        <ol className="flex items-center w-full p-3 space-x-2 text-xs md:text-sm font-medium text-center text-white bg-[rgba(9,33,67,1)] border border-gray-700 rounded-lg shadow-sm sm:text-base sm:p-4 sm:space-x-4 rtl:space-x-reverse">
           {steps.map((step, index) => (
             <li
-              onClick={() => setActiveStep(step?.id)}
+              onClick={() => handleStepChange(step?.id)}
               key={index}
               className={`flex items-center cursor-pointer ${
                 index === activeStep
@@ -70,20 +92,21 @@ export default function App() {
               </div>
             }
           >
-            {/* <Banels/> */}
-            {activeStep == 0 && (
-              <Banels activeStep={activeStep} setActiveStep={setActiveStep} />
+            {activeStep === 0 && (
+              <Banels
+                activeStep={activeStep}
+                setActiveStep={handleStepChange}
+              />
             )}
-            {/* {activeStep == 1 && (
-              <UserForm activeStep={activeStep} setActiveStep={setActiveStep} />
-            )} */}
-            {activeStep == 1 && (
-              <Summary activeStep={activeStep} setActiveStep={setActiveStep} />
+            {activeStep === 1 && (
+              <Summary
+                activeStep={activeStep}
+                setActiveStep={handleStepChange}
+              />
             )}
           </Suspense>
         </div>
       </div>
-      <ToastContainer />
     </>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback, memo } from "react";
+import { useRouter } from "next/navigation";
 import axios from "axios";
 import {
   Check,
@@ -24,6 +25,10 @@ import {
   Weight,
   ChevronDown,
   UserCheck,
+  AlertCircle,
+  Layers,
+  Lock,
+  LogIn,
 } from "lucide-react";
 import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
@@ -104,12 +109,13 @@ const DEFAULT_FORM = {
   address: "",
   sample: "",
   weight: "",
+  numberOfSamples: "",
   note: "",
   pickupDate: "",
 };
 
 // ═══════════════════════════════════════════════════════════════
-// LocalStorage Key - غيره حسب المفتاح اللي بتستخدمه
+// LocalStorage Key
 // ═══════════════════════════════════════════════════════════════
 const USER_STORAGE_KEY = "user";
 
@@ -157,7 +163,9 @@ const apiService = {
         ...formData,
         pickupDate: formData.pickupDate,
         weight: formData.weight ? String(formData.weight) : "",
-        // إضافة user_id إذا كان المستخدم مسجل
+        number_of_sample: formData.numberOfSamples
+          ? String(formData.numberOfSamples)
+          : "",
         ...(user?.user_id && { user_id: user.user_id }),
       };
 
@@ -335,6 +343,7 @@ const FormInput = memo(function FormInput({
 // ═══════════════════════════════════════════════════════════════
 
 export default function CoatechColorMatching() {
+  const router = useRouter();
   const [isVisible, setIsVisible] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const [formData, setFormData] = useState(DEFAULT_FORM);
@@ -344,16 +353,16 @@ export default function CoatechColorMatching() {
   const [selectOpen, setSelectOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userName, setUserName] = useState("");
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
   const formRef = useRef(null);
   const pickupDateRef = useRef(null);
   const selectRef = useRef(null);
 
-  // ✅ Load user data from localStorage on mount
+  // Check authentication on mount
   useEffect(() => {
     setIsVisible(true);
 
-    // Check for logged in user and pre-fill form
     const user = getUserFromLocalStorage();
 
     if (user) {
@@ -370,7 +379,6 @@ export default function CoatechColorMatching() {
         address: buildFullAddress(user),
       }));
 
-      // Show welcome toast
       toast.success(
         `Welcome back, ${user.user_name}! Your info has been pre-filled.`,
         {
@@ -378,8 +386,11 @@ export default function CoatechColorMatching() {
         }
       );
     }
+
+    setIsCheckingAuth(false);
   }, []);
 
+  // Auto-rotate steps
   useEffect(() => {
     const interval = setInterval(() => {
       setActiveStep((prev) => (prev + 1) % 3);
@@ -399,14 +410,40 @@ export default function CoatechColorMatching() {
   }, []);
 
   const scrollToForm = useCallback(() => {
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, []);
+    // Check if logged in before scrolling to form
+    if (!isLoggedIn) {
+      toast.info("Please login to submit a color match request", {
+        icon: "🔐",
+      });
 
-  const handleChange = useCallback((e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    setErrors((prev) => ({ ...prev, [name]: "" }));
-  }, []);
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem(
+          "redirectAfterLogin",
+          window.location.pathname + "#request-form"
+        );
+      }
+
+      router.push("/login");
+      return;
+    }
+
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [isLoggedIn, router]);
+
+  const handleChange = useCallback(
+    (e) => {
+      const { name, value } = e.target;
+
+      // Prevent changing email if logged in
+      if (name === "email" && isLoggedIn) {
+        return;
+      }
+
+      setFormData((prev) => ({ ...prev, [name]: value }));
+      setErrors((prev) => ({ ...prev, [name]: "" }));
+    },
+    [isLoggedIn]
+  );
 
   const handlePhoneChange = useCallback((value) => {
     setFormData((prev) => ({ ...prev, phone: value || "" }));
@@ -435,6 +472,12 @@ export default function CoatechColorMatching() {
     if (!formData.sample) errs.sample = "Please select a sample type";
     if (!formData.pickupDate) errs.pickupDate = "Pickup date is required";
 
+    if (!formData.numberOfSamples) {
+      errs.numberOfSamples = "Number of samples is required";
+    } else if (parseInt(formData.numberOfSamples) < 1) {
+      errs.numberOfSamples = "Number of samples must be at least 1";
+    }
+
     if (formData.sample === "powder" && !formData.weight) {
       errs.weight = "Weight is required for powder samples";
     }
@@ -446,6 +489,13 @@ export default function CoatechColorMatching() {
   const handleSubmit = useCallback(
     async (e) => {
       e.preventDefault();
+
+      // Double check authentication
+      if (!isLoggedIn) {
+        toast.error("Please login to submit a request");
+        router.push("/login");
+        return;
+      }
 
       if (!validate()) {
         toast.error("Please fill in all required fields");
@@ -464,7 +514,6 @@ export default function CoatechColorMatching() {
 
         setSubmitted(true);
 
-        // Reset form but keep user data if logged in
         const user = getUserFromLocalStorage();
         if (user) {
           setFormData({
@@ -503,13 +552,12 @@ export default function CoatechColorMatching() {
         setIsSubmitting(false);
       }
     },
-    [formData, validate]
+    [formData, validate, isLoggedIn, router]
   );
 
   const resetForm = useCallback(() => {
     setSubmitted(false);
 
-    // Reset form but keep user data if logged in
     const user = getUserFromLocalStorage();
     if (user) {
       setFormData({
@@ -689,7 +737,53 @@ export default function CoatechColorMatching() {
 
               {/* Form Body */}
               <div className="p-6 sm:p-10">
-                {submitted ? (
+                {/* Show login required message if not logged in */}
+                {!isLoggedIn && !isCheckingAuth ? (
+                  <div className="text-center py-12">
+                    <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-slate-100 flex items-center justify-center">
+                      <Lock className="w-10 h-10 text-slate-400" />
+                    </div>
+                    <h3 className="text-2xl font-bold text-slate-700 mb-4">
+                      Login Required
+                    </h3>
+                    <p className="text-slate-600 mb-8 max-w-md mx-auto">
+                      Please login to your account to submit a color match
+                      request. This helps us process your request faster and
+                      keep you updated.
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                      <button
+                        onClick={() => {
+                          sessionStorage.setItem(
+                            "redirectAfterLogin",
+                            window.location.pathname + "#request-form"
+                          );
+                          router.push("/login");
+                        }}
+                        className="px-8 py-3 bg-[#E92F3D] text-white rounded-xl hover:bg-[#d12936] transition-colors flex items-center justify-center gap-2"
+                      >
+                        <LogIn className="w-5 h-5" />
+                        Login to Continue
+                      </button>
+                      <button
+                        onClick={() => {
+                          sessionStorage.setItem(
+                            "redirectAfterLogin",
+                            window.location.pathname + "#request-form"
+                          );
+                          router.push("/signup");
+                        }}
+                        className="px-8 py-3 bg-slate-200 text-slate-700 rounded-xl hover:bg-slate-300 transition-colors"
+                      >
+                        Create Account
+                      </button>
+                    </div>
+                  </div>
+                ) : isCheckingAuth ? (
+                  <div className="flex justify-center items-center py-20">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#E92F3D]"></div>
+                  </div>
+                ) : submitted ? (
                   <div className="text-center py-12">
                     <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-green-100 flex items-center justify-center">
                       <Check className="w-10 h-10 text-green-600" />
@@ -713,29 +807,61 @@ export default function CoatechColorMatching() {
                     {/* Name */}
                     <FormInput
                       icon={User}
-                      label="Full Name"
+                      label="Contact Person"
                       name="name"
                       value={formData.name}
                       onChange={handleChange}
-                      placeholder="Your full name"
+                      placeholder="Your Contact Person"
                       required
                       error={errors.name}
                       autoFilled={isLoggedIn && !!formData.name}
                     />
 
-                    {/* Email */}
-                    <FormInput
-                      icon={Mail}
-                      label="Email Address"
-                      name="email"
-                      type="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      placeholder="your@email.com"
-                      required
-                      error={errors.email}
-                      autoFilled={isLoggedIn && !!formData.email}
-                    />
+                    {/* Email - Readonly when logged in */}
+                    <div className="space-y-2">
+                      <label className="flex items-center text-sm font-semibold text-slate-700">
+                        Email Address
+                        <span className="text-red-500 ml-1">*</span>
+                        {isLoggedIn && (
+                          <span className="ml-2 text-xs text-green-600 flex items-center gap-1">
+                            <Lock className="w-3 h-3" />
+                            Verified
+                          </span>
+                        )}
+                      </label>
+                      <div className="relative">
+                        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[#E92F3D]">
+                          <Mail className="w-5 h-5" />
+                        </div>
+                        <input
+                          type="email"
+                          name="email"
+                          value={formData.email}
+                          onChange={handleChange}
+                          placeholder="your@email.com"
+                          required
+                          readOnly={isLoggedIn}
+                          className={`w-full pl-12 pr-12 py-3.5 border-2 rounded-xl transition-all duration-200 outline-none
+                            ${errors.email ? "border-red-400" : "border-slate-200"}
+                            ${
+                              isLoggedIn
+                                ? "bg-green-50 border-green-200 text-slate-700 cursor-not-allowed"
+                                : "bg-white/80 hover:border-[#00BEEE] focus:border-[#E92F3D] focus:ring-4 focus:ring-red-100"
+                            }`}
+                        />
+                        {isLoggedIn && (
+                          <div className="absolute right-4 top-1/2 -translate-y-1/2">
+                            <Lock className="w-4 h-4 text-green-500" />
+                          </div>
+                        )}
+                      </div>
+                      {errors.email && (
+                        <p className="text-red-500 text-sm flex items-center">
+                          <span className="mr-1">⚠</span>
+                          {errors.email}
+                        </p>
+                      )}
+                    </div>
 
                     {/* Phone */}
                     <div className="space-y-2">
@@ -867,6 +993,21 @@ export default function CoatechColorMatching() {
                       />
                     )}
 
+                    {/* Number of Samples */}
+                    <FormInput
+                      icon={Layers}
+                      label="Number Of Samples"
+                      name="numberOfSamples"
+                      type="number"
+                      value={formData.numberOfSamples}
+                      onChange={handleChange}
+                      placeholder="Enter Number Of Samples"
+                      min="1"
+                      step="1"
+                      required
+                      error={errors.numberOfSamples}
+                    />
+
                     {/* Pickup Date */}
                     <div className="space-y-2">
                       <label className="flex items-center text-sm font-semibold text-slate-700">
@@ -897,6 +1038,72 @@ export default function CoatechColorMatching() {
                           {errors.pickupDate}
                         </p>
                       )}
+                    </div>
+
+                    {/* Sample Information Alert */}
+                    <div className="bg-amber-50 border-2 border-amber-200 rounded-xl p-5 space-y-4">
+                      <div className="flex items-start gap-3">
+                        <div className="p-2 bg-amber-100 rounded-lg flex-shrink-0">
+                          <AlertCircle className="w-5 h-5 text-amber-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h4 className="font-bold text-amber-800 text-lg mb-2">
+                            Sample Information
+                          </h4>
+                          <p className="text-amber-700 text-sm mb-4">
+                            Please provide detailed information about the
+                            submitted sample to ensure accurate color matching:
+                          </p>
+
+                          <div className="space-y-1">
+                            <div className="flex items-start gap-2">
+                              <span className="text-amber-500 mt-0.5">•</span>
+                              <div>
+                                <span className="font-semibold text-amber-800 text-[13px]">
+                                  Sample Description
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-start gap-2">
+                              <span className="text-amber-500 mt-0.5">•</span>
+                              <div>
+                                <span className="font-semibold text-amber-800 text-[13px]">
+                                  Substrate Type
+                                </span>
+                                <span className="text-amber-700 text-[11px] ml-1">
+                                  (Aluminum / Steel / Other)
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-start gap-2">
+                              <span className="text-amber-500 mt-0.5">•</span>
+                              <div>
+                                <span className="font-semibold text-amber-800 text-[13px]">
+                                  Color Code
+                                </span>
+                                <span className="text-amber-700 text-[11px] ml-1">
+                                  (RAL / Custom / Unknown)
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-start gap-2">
+                              <span className="text-amber-500 mt-0.5">•</span>
+                              <div>
+                                <span className="font-semibold text-amber-800 text-[13px]">
+                                  Intended Application
+                                </span>
+                                <span className="text-amber-700 text-[11px] ml-1">
+                                  (Architectural / Automotive / Industrial /
+                                  etc.)
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
                     {/* Note */}
