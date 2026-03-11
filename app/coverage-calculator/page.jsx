@@ -10,11 +10,12 @@ import {
   Ruler,
   Weight,
   Target,
+  Square,
 } from "lucide-react";
 
 export default function PowderCoatingCalculator() {
   const [isVisible, setIsVisible] = useState(false);
-  const [unit, setUnit] = useState("KG"); // KG or LB
+  const [isLbMode, setIsLbMode] = useState(false); // false = KG, true = LB
   const [advancedMode, setAdvancedMode] = useState(false);
   const [activeTooltip, setActiveTooltip] = useState("");
 
@@ -24,15 +25,16 @@ export default function PowderCoatingCalculator() {
     specificGravity: "",
     transferEfficiency: "",
     milThickness: "",
-    costPerKG: "",
-    sqM: "",
+    costPerUnit: "",
+    customArea: "",
   });
 
   const [results, setResults] = useState({
-    sqM: 0,
-    kgNeeded: 0,
-    costPerSqM: 0,
-    totalCost: 0,
+    area: "0.00",
+    powderNeeded: "0.00",
+    coverage: "",
+    costPerArea: "",
+    totalCost: "",
   });
 
   useEffect(() => {
@@ -44,32 +46,58 @@ export default function PowderCoatingCalculator() {
   };
 
   const calculate = () => {
-    const length = parseFloat(inputs.length) || 0;
-    const width = parseFloat(inputs.width) || 0;
-    const specificGravity = parseFloat(inputs.specificGravity) || 1.5;
-    const transferEfficiency = parseFloat(inputs.transferEfficiency) || 75;
-    const milThickness = parseFloat(inputs.milThickness) || 2;
-    const costPerKG = parseFloat(inputs.costPerKG) || 0;
+    const l = parseFloat(inputs.length) || 0;
+    const w = parseFloat(inputs.width) || 0;
+    const customArea = parseFloat(inputs.customArea) || 0;
 
-    // Calculate square meters
-    const sqM = (length * width) / 10000; // Convert from cm² to m²
+    // Default industry values if left blank
+    const sg = parseFloat(inputs.specificGravity) || 1.5;
+    const te = parseFloat(inputs.transferEfficiency) || 60;
+    const mils = parseFloat(inputs.milThickness) || 2;
+    const cost = parseFloat(inputs.costPerUnit) || 0;
 
-    // Calculate powder needed (basic formula for demonstration)
-    const theoreticalCoverage =
-      (1000000 * transferEfficiency) /
-      100 /
-      (milThickness * 25.4 * specificGravity);
-    const kgNeeded = sqM / theoreticalCoverage;
+    // 1. Calculate Area
+    let calculatedArea = 0;
+    if (customArea > 0) {
+      calculatedArea = customArea;
+    } else {
+      if (isLbMode) {
+        // Length and Width are in Inches. 1 Sq Ft = 144 Sq Inches
+        calculatedArea = (l * w) / 144;
+      } else {
+        // Length and Width are in Meters
+        calculatedArea = l * w;
+      }
+    }
 
-    // Calculate costs
-    const costPerSqM = costPerKG > 0 ? (kgNeeded * costPerKG) / sqM : 0;
-    const totalCost = sqM * costPerSqM;
+    // 2. Calculate Coverage based on the strict formula
+    let coverage_lb_sqft = (192.3 / sg / mils) * (te / 100);
+    let finalCoverage = 0;
+
+    if (isLbMode) {
+      finalCoverage = coverage_lb_sqft; // Sq Ft per LB
+    } else {
+      // Convert Sq Ft per LB to Sq M per KG
+      finalCoverage = coverage_lb_sqft * 0.204816;
+    }
+
+    // 3. Calculate Needed Amount
+    const powderNeeded =
+      calculatedArea > 0 && finalCoverage > 0
+        ? calculatedArea / finalCoverage
+        : 0;
+
+    // 4. Calculate Costs
+    const costPerArea =
+      cost > 0 && finalCoverage > 0 ? cost / finalCoverage : 0;
+    const totalCost = calculatedArea * costPerArea;
 
     setResults({
-      sqM: sqM.toFixed(2),
-      kgNeeded: kgNeeded.toFixed(3),
-      costPerSqM: costPerSqM.toFixed(2),
-      totalCost: totalCost.toFixed(2),
+      area: calculatedArea > 0 ? calculatedArea.toFixed(2) : "0.00",
+      powderNeeded: powderNeeded > 0 ? powderNeeded.toFixed(2) : "0.00",
+      coverage: finalCoverage > 0 ? finalCoverage.toFixed(2) : "",
+      costPerArea: costPerArea > 0 ? costPerArea.toFixed(2) : "",
+      totalCost: totalCost > 0 ? totalCost.toFixed(2) : "",
     });
   };
 
@@ -80,36 +108,39 @@ export default function PowderCoatingCalculator() {
       specificGravity: "",
       transferEfficiency: "",
       milThickness: "",
-      costPerKG: "",
-      sqM: "",
+      costPerUnit: "",
+      customArea: "",
     });
     setResults({
-      sqM: 0,
-      kgNeeded: 0,
-      costPerSqM: 0,
-      totalCost: 0,
+      area: "0.00",
+      powderNeeded: "0.00",
+      coverage: "",
+      costPerArea: "",
+      totalCost: "",
     });
   };
 
+  // Dynamic texts based on mode
+  const unitLabel = isLbMode ? "LB" : "KG";
+  const lengthUnitLabel = isLbMode ? "Inches" : "M";
+  const areaUnitLabel = isLbMode ? "Sq Ft" : "Sq M";
+
   const tooltips = {
     specificGravity:
-      "This number can be located on each powders' application guide (PDF) under the 'Powder Characteristics' section. Or, you can browse our documents section for your powder.",
+      "This number can be located on each powders' application guide (PDF) under the 'Powder Characteristics' section.",
     transferEfficiency:
       "Percentage (1-100%) that your powder will adhere to your part.",
     milThickness:
       "Number used to determine how many 'mils' or how thick your coating will be.",
-    costPerKG:
-      "Financial cost of powder per 1 KG. Shown on each of our powder product pages.",
-    sqM: "Square feet of your part. Sq M = Length x Width. This value cannot exceed the Sq M Coverage.",
-    coverage:
-      "Represents the estimated Sq M coverage 1 KG of powder would yield.",
+    costPerUnit: `Financial cost of powder per 1 ${unitLabel}.`,
+    customArea: `Square ${isLbMode ? "feet" : "meters"} of your part. ${areaUnitLabel} = Length x Width.`,
+    coverage: `Represents the estimated ${areaUnitLabel} coverage 1 ${unitLabel} of powder would yield.`,
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100 p-4 md:p-8">
       {/* Animated background elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        {/* <div className="absolute -top-40 -right-40 w-80 h-80 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-pulse" style={{backgroundColor: '#00BEEE'}}></div> */}
         <div
           className="absolute -bottom-40 -left-40 w-80 h-80 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-pulse delay-1000"
           style={{ backgroundColor: "#E92F3D" }}
@@ -153,13 +184,13 @@ export default function PowderCoatingCalculator() {
               </h2>
 
               <div className="space-y-6 text-slate-600">
-                <div
-                  className="p-4 rounded-2xl"
-                  style={{ backgroundColor: "" }}
-                >
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
                   <p className="font-semibold !text-black mb-2">
                     This calculator generates estimates based on{" "}
-                    <span style={{ color: "#E92F3D" }}>1 KG of powder</span>.
+                    <span style={{ color: "#E92F3D" }}>
+                      1 {unitLabel} of powder
+                    </span>
+                    .
                   </p>
                 </div>
 
@@ -177,14 +208,15 @@ export default function PowderCoatingCalculator() {
                       }`}
                     >
                       <div
-                        className="p-4 rounded-xl border-l-4 cursor-pointer hover:shadow-lg transition-all duration-300"
+                        className="p-4 rounded-xl border-l-4 cursor-pointer hover:shadow-lg transition-all duration-300 bg-white"
                         style={{
                           borderLeftColor:
-                            key === "specificGravity"
+                            key === "specificGravity" || key === "costPerUnit"
                               ? "#E92F3D"
-                              : key === "transferEfficiency"
-                              ? "#00BEEE"
-                              : "#0A2347",
+                              : key === "transferEfficiency" ||
+                                  key === "customArea"
+                                ? "#00BEEE"
+                                : "#0A2347",
                         }}
                         onClick={() =>
                           setActiveTooltip(activeTooltip === key ? "" : key)
@@ -194,9 +226,13 @@ export default function PowderCoatingCalculator() {
                           className="font-semibold capitalize mb-2"
                           style={{ color: "#0A2347" }}
                         >
-                          {key
-                            .replace(/([A-Z])/g, " $1")
-                            .replace(/^./, (str) => str.toUpperCase())}
+                          {key === "costPerUnit"
+                            ? `Cost per ${unitLabel}`
+                            : key === "customArea"
+                              ? `Your ${areaUnitLabel}`
+                              : key
+                                  .replace(/([A-Z])/g, " $1")
+                                  .replace(/^./, (str) => str.toUpperCase())}
                           :
                         </h4>
                         <p
@@ -227,28 +263,31 @@ export default function PowderCoatingCalculator() {
                 <div className="flex items-center space-x-3">
                   <span
                     className={`font-semibold ${
-                      unit === "KG" ? "opacity-100" : "opacity-50"
+                      !isLbMode ? "opacity-100" : "opacity-50"
                     }`}
                     style={{ color: "#0A2347" }}
                   >
                     KG
                   </span>
                   <button
-                    onClick={() => setUnit(unit === "KG" ? "LB" : "KG")}
-                    className="relative w-14 h-7 rounded-full transition-all duration-300 focus:outline-none"
+                    onClick={() => {
+                      setIsLbMode(!isLbMode);
+                      resetCalculator();
+                    }}
+                    className="relative w-14 h-7 rounded-full transition-colors duration-300 focus:outline-none"
                     style={{
-                      backgroundColor: unit === "KG" ? "#00BEEE" : "#E92F3D",
+                      backgroundColor: !isLbMode ? "#00BEEE" : "#E92F3D",
                     }}
                   >
                     <div
                       className={`absolute top-1 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-300 ${
-                        unit === "KG" ? "translate-x-1" : "translate-x-8"
+                        !isLbMode ? "translate-x-1" : "translate-x-8"
                       }`}
                     ></div>
                   </button>
                   <span
                     className={`font-semibold ${
-                      unit === "LB" ? "opacity-100" : "opacity-50"
+                      isLbMode ? "opacity-100" : "opacity-50"
                     }`}
                     style={{ color: "#0A2347" }}
                   >
@@ -292,7 +331,7 @@ export default function PowderCoatingCalculator() {
                       className="w-5 h-5 mr-2"
                       style={{ color: "#E92F3D" }}
                     />
-                    Length in M (#)
+                    Length in {lengthUnitLabel} (#)
                   </label>
                   <input
                     type="number"
@@ -301,7 +340,7 @@ export default function PowderCoatingCalculator() {
                       handleInputChange("length", e.target.value)
                     }
                     className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-500 focus:bg-white transition-all duration-300 hover:border-slate-300"
-                    placeholder="Enter length"
+                    placeholder={`Enter length`}
                   />
                 </div>
 
@@ -312,14 +351,14 @@ export default function PowderCoatingCalculator() {
                       className="w-5 h-5 mr-2"
                       style={{ color: "#00BEEE" }}
                     />
-                    Width in M (#)
+                    Width in {lengthUnitLabel} (#)
                   </label>
                   <input
                     type="number"
                     value={inputs.width}
                     onChange={(e) => handleInputChange("width", e.target.value)}
                     className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-500 focus:bg-white transition-all duration-300 hover:border-slate-300"
-                    placeholder="Enter width"
+                    placeholder={`Enter width`}
                   />
                 </div>
 
@@ -342,7 +381,7 @@ export default function PowderCoatingCalculator() {
                           handleInputChange("specificGravity", e.target.value)
                         }
                         className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-500 focus:bg-white transition-all duration-300 hover:border-slate-300"
-                        placeholder="e.g., 1.5"
+                        placeholder="Default: 1.5"
                       />
                     </div>
 
@@ -364,7 +403,7 @@ export default function PowderCoatingCalculator() {
                           )
                         }
                         className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-500 focus:bg-white transition-all duration-300 hover:border-slate-300"
-                        placeholder="e.g., 75"
+                        placeholder="Default: 60"
                       />
                     </div>
 
@@ -384,7 +423,7 @@ export default function PowderCoatingCalculator() {
                           handleInputChange("milThickness", e.target.value)
                         }
                         className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-500 focus:bg-white transition-all duration-300 hover:border-slate-300"
-                        placeholder="e.g., 2.0"
+                        placeholder="Default: 2.0"
                       />
                     </div>
 
@@ -394,17 +433,37 @@ export default function PowderCoatingCalculator() {
                           className="w-5 h-5 mr-2"
                           style={{ color: "#0A2347" }}
                         />
-                        Cost per KG (optional)
+                        Cost per {unitLabel} (optional)
                       </label>
                       <input
                         type="number"
                         step="0.01"
-                        value={inputs.costPerKG}
+                        value={inputs.costPerUnit}
                         onChange={(e) =>
-                          handleInputChange("costPerKG", e.target.value)
+                          handleInputChange("costPerUnit", e.target.value)
                         }
                         className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-500 focus:bg-white transition-all duration-300 hover:border-slate-300"
                         placeholder="e.g., 15.50"
+                      />
+                    </div>
+
+                    <div className="group">
+                      <label className="flex items-center text-slate-700 font-semibold mb-3">
+                        <Square
+                          className="w-5 h-5 mr-2"
+                          style={{ color: "#E92F3D" }}
+                        />
+                        Your {areaUnitLabel} (optional)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={inputs.customArea}
+                        onChange={(e) =>
+                          handleInputChange("customArea", e.target.value)
+                        }
+                        className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-500 focus:bg-white transition-all duration-300 hover:border-slate-300"
+                        placeholder={`Directly enter ${areaUnitLabel}`}
                       />
                     </div>
                   </>
@@ -445,6 +504,7 @@ export default function PowderCoatingCalculator() {
               </h2>
 
               <div className="space-y-6">
+                {/* 1. Area Box */}
                 <div
                   className="p-6 rounded-2xl border-2 border-dashed transition-all duration-300 hover:shadow-lg"
                   style={{
@@ -453,16 +513,17 @@ export default function PowderCoatingCalculator() {
                   }}
                 >
                   <div className="text-sm font-semibold text-slate-600 mb-2">
-                    Sq M:
+                    {areaUnitLabel}:
                   </div>
                   <div
                     className="text-3xl font-bold"
                     style={{ color: "#0A2347" }}
                   >
-                    {results.sqM}
+                    {results.area}
                   </div>
                 </div>
 
+                {/* 2. Powder Needed Box */}
                 <div
                   className="p-6 rounded-2xl border-2 border-dashed transition-all duration-300 hover:shadow-lg"
                   style={{
@@ -471,17 +532,18 @@ export default function PowderCoatingCalculator() {
                   }}
                 >
                   <div className="text-sm font-semibold text-slate-600 mb-2">
-                    KG Needed (rounded):
+                    {unitLabel} Needed (rounded):
                   </div>
                   <div
                     className="text-3xl font-bold"
                     style={{ color: "#0A2347" }}
                   >
-                    {results.kgNeeded}
+                    {results.powderNeeded}
                   </div>
                 </div>
 
-                {advancedMode && inputs.costPerKG && (
+                {/* 3. Advanced Results */}
+                {advancedMode && (
                   <>
                     <div
                       className="p-6 rounded-2xl border-2 border-dashed transition-all duration-300 hover:shadow-lg"
@@ -491,37 +553,59 @@ export default function PowderCoatingCalculator() {
                       }}
                     >
                       <div className="text-sm font-semibold text-slate-600 mb-2">
-                        Cost / Sq M:
+                        Estimated Coverage ({areaUnitLabel} / {unitLabel}):
                       </div>
                       <div
                         className="text-2xl font-bold"
                         style={{ color: "#0A2347" }}
                       >
-                        ${results.costPerSqM}
+                        {results.coverage || "0.00"}
                       </div>
                     </div>
 
-                    <div
-                      className="p-6 rounded-2xl border-2 border-dashed transition-all duration-300 hover:shadow-lg"
-                      style={{
-                        borderColor: "#00BEEE",
-                        backgroundColor: "rgba(0, 190, 238, 0.05)",
-                      }}
-                    >
-                      <div className="text-sm font-semibold text-slate-600 mb-2">
-                        Total Cost:
-                      </div>
-                      <div
-                        className="text-2xl font-bold"
-                        style={{ color: "#0A2347" }}
-                      >
-                        ${results.totalCost}
-                      </div>
-                    </div>
+                    {inputs.costPerUnit > 0 && (
+                      <>
+                        <div
+                          className="p-6 rounded-2xl border-2 border-dashed transition-all duration-300 hover:shadow-lg"
+                          style={{
+                            borderColor: "#00BEEE",
+                            backgroundColor: "rgba(0, 190, 238, 0.05)",
+                          }}
+                        >
+                          <div className="text-sm font-semibold text-slate-600 mb-2">
+                            Estimated Cost / {areaUnitLabel}:
+                          </div>
+                          <div
+                            className="text-2xl font-bold"
+                            style={{ color: "#0A2347" }}
+                          >
+                            ${results.costPerArea}
+                          </div>
+                        </div>
+
+                        <div
+                          className="p-6 rounded-2xl border-2 border-dashed transition-all duration-300 hover:shadow-lg"
+                          style={{
+                            borderColor: "#E92F3D",
+                            backgroundColor: "rgba(233, 47, 61, 0.05)",
+                          }}
+                        >
+                          <div className="text-sm font-semibold text-slate-600 mb-2">
+                            Estimated Total Cost:
+                          </div>
+                          <div
+                            className="text-2xl font-bold"
+                            style={{ color: "#0A2347" }}
+                          >
+                            ${results.totalCost}
+                          </div>
+                        </div>
+                      </>
+                    )}
                   </>
                 )}
 
-                <div className="mt-8 p-4 rounded-xl bg-gradient-to-r from-slate-100 to-blue-50">
+                <div className="mt-8 p-4 rounded-xl bg-gradient-to-r from-slate-100 to-blue-50 border border-slate-200">
                   <p className="text-sm text-slate-600 text-center">
                     <strong>Note:</strong> These are estimates for planning
                     purposes. Actual requirements may vary based on application

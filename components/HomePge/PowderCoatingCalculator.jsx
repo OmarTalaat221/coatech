@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Calculator,
   RotateCcw,
@@ -13,12 +13,21 @@ import {
   Package,
 } from "lucide-react";
 
-const InputField = ({ label, value, onChange, error, placeholder, suffix }) => (
+const InputField = ({
+  label,
+  value,
+  onChange,
+  error,
+  placeholder,
+  suffix,
+  step = "any",
+}) => (
   <div className="space-y-2">
     <label className="block text-sm font-semibold text-gray-700">{label}</label>
     <div className="relative">
       <input
         type="number"
+        step={step}
         value={value}
         onChange={onChange}
         placeholder={placeholder}
@@ -48,9 +57,12 @@ const PowderCoatingCalculator = () => {
   const [length, setLength] = useState("");
   const [width, setWidth] = useState("");
   const [advancedMode, setAdvancedMode] = useState(false);
-  const [thickness, setThickness] = useState("60"); // microns
-  const [efficiency, setEfficiency] = useState("65"); // percentage
+
+  // Default values matching the industry standard formula
+  const [thickness, setThickness] = useState("2"); // Mils
+  const [efficiency, setEfficiency] = useState("60"); // Percentage
   const [specificGravity, setSpecificGravity] = useState("1.5");
+
   const [results, setResults] = useState(null);
   const [showHelp, setShowHelp] = useState(false);
   const [errors, setErrors] = useState({});
@@ -89,32 +101,42 @@ const PowderCoatingCalculator = () => {
 
     const l = parseFloat(length);
     const w = parseFloat(width);
-    const t = advancedMode ? parseFloat(thickness) : 60; // default 60 microns
-    const eff = advancedMode ? parseFloat(efficiency) : 65; // default 65%
+    const t = advancedMode ? parseFloat(thickness) : 2; // default 2 mils
+    const eff = advancedMode ? parseFloat(efficiency) : 60; // default 60%
     const sg = advancedMode ? parseFloat(specificGravity) : 1.5; // default 1.5
 
-    // Calculate area in square meters
-    const area = l * w;
-
-    // Calculate powder needed in grams
-    // Formula: (Area × Thickness × Specific Gravity) / (Efficiency / 100)
-    const powderNeededGrams = (area * t * sg) / (eff / 100);
-
-    // Convert to kg or lb
-    let powderNeeded;
-    if (unit === "kg") {
-      powderNeeded = powderNeededGrams / 1000;
+    // 1. Calculate Area
+    let calculatedArea = 0;
+    if (unit === "lb") {
+      // Length and Width are in Inches. 1 Sq Ft = 144 Sq Inches
+      calculatedArea = (l * w) / 144;
     } else {
-      powderNeeded = powderNeededGrams / 453.592; // grams to pounds
+      // Length and Width are in Meters
+      calculatedArea = l * w;
     }
 
-    // Calculate coverage rate
-    const coverageRate = area / (powderNeededGrams / 1000); // sqm per kg
+    // 2. Calculate Coverage based on the strict formula
+    // Powder Coverage = 192.3 / Specific Gravity / Mils x Transfer Efficiency
+    let coverage_lb_sqft = (192.3 / sg / t) * (eff / 100);
+    let finalCoverageRate = 0;
+
+    if (unit === "lb") {
+      finalCoverageRate = coverage_lb_sqft; // Sq Ft per LB
+    } else {
+      // Convert Sq Ft per LB to Sq M per KG
+      finalCoverageRate = coverage_lb_sqft * 0.204816;
+    }
+
+    // 3. Calculate Needed Amount
+    const powderNeeded =
+      calculatedArea > 0 && finalCoverageRate > 0
+        ? calculatedArea / finalCoverageRate
+        : 0;
 
     setResults({
-      area: area.toFixed(2),
-      powderNeeded: powderNeeded.toFixed(3),
-      coverageRate: coverageRate.toFixed(2),
+      area: calculatedArea.toFixed(2),
+      powderNeeded: powderNeeded.toFixed(2),
+      coverageRate: finalCoverageRate.toFixed(2),
       thickness: t,
       efficiency: eff,
       specificGravity: sg,
@@ -124,12 +146,18 @@ const PowderCoatingCalculator = () => {
   const resetCalculator = () => {
     setLength("");
     setWidth("");
-    setThickness("60");
-    setEfficiency("65");
+    setThickness("2");
+    setEfficiency("60");
     setSpecificGravity("1.5");
     setResults(null);
     setErrors({});
   };
+
+  // Dynamic labels based on unit selection
+  const lengthUnitLabel = unit === "kg" ? "M" : "Inches";
+  const lengthSuffix = unit === "kg" ? "m" : "in";
+  const areaUnitLabel = unit === "kg" ? "m²" : "sq ft";
+  const covUnitLabel = unit === "kg" ? "m²/kg" : "sq ft/lb";
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 py-12 px-4">
@@ -167,16 +195,16 @@ const PowderCoatingCalculator = () => {
               <div>
                 <h4 className="font-semibold mb-2">Basic Mode:</h4>
                 <ul className="space-y-1 list-disc list-inside">
-                  <li>Enter length and width in meters</li>
-                  <li>Uses standard 60 micron thickness</li>
-                  <li>Assumes 65% transfer efficiency</li>
+                  <li>Select your preferred unit (Kg/Meters or Lb/Inches)</li>
+                  <li>Uses standard industry 2 mils thickness</li>
+                  <li>Assumes 60% transfer efficiency</li>
                 </ul>
               </div>
               <div>
                 <h4 className="font-semibold mb-2">Advanced Mode:</h4>
                 <ul className="space-y-1 list-disc list-inside">
-                  <li>Customize coating thickness (microns)</li>
-                  <li>Adjust transfer efficiency (30-80%)</li>
+                  <li>Customize coating thickness (in mils)</li>
+                  <li>Adjust transfer efficiency (1-100%)</li>
                   <li>Set specific gravity of powder</li>
                 </ul>
               </div>
@@ -195,20 +223,31 @@ const PowderCoatingCalculator = () => {
 
               {/* Unit Toggle */}
               <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-600">Kg</span>
+                <span
+                  className={`text-sm ${unit === "kg" ? "text-blue-600 font-bold" : "text-gray-600"}`}
+                >
+                  Kg
+                </span>
                 <button
-                  onClick={() => setUnit(unit === "kg" ? "lb" : "kg")}
-                  className={`relative w-10 h-6 sm:h-8 rounded-full transition-all duration-300 ${
+                  onClick={() => {
+                    setUnit(unit === "kg" ? "lb" : "kg");
+                    setResults(null); // Clear results on unit change
+                  }}
+                  className={`relative w-12 h-6 sm:h-8 rounded-full transition-all duration-300 ${
                     unit === "kg" ? "bg-blue-600" : "bg-gray-400"
                   }`}
                 >
                   <div
                     className={`absolute top-1 w-4 h-4 sm:w-6 sm:h-6 bg-white rounded-full shadow-md transition-all duration-300 ${
-                      unit === "kg" ? "left-1" : "left-9"
+                      unit === "kg" ? "left-1" : "left-7 sm:left-5"
                     }`}
                   />
                 </button>
-                <span className="text-sm text-gray-600">lb</span>
+                <span
+                  className={`text-sm ${unit === "lb" ? "text-blue-600 font-bold" : "text-gray-600"}`}
+                >
+                  lb
+                </span>
               </div>
             </div>
 
@@ -220,7 +259,7 @@ const PowderCoatingCalculator = () => {
                   id="advanced"
                   checked={advancedMode}
                   onChange={(e) => setAdvancedMode(e.target.checked)}
-                  className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500"
+                  className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
                 />
                 <label
                   htmlFor="advanced"
@@ -232,21 +271,21 @@ const PowderCoatingCalculator = () => {
 
               {/* Basic Inputs */}
               <InputField
-                label="Length in M (#)"
+                label={`Length in ${lengthUnitLabel} (#)`}
                 value={length}
                 onChange={(e) => setLength(e.target.value)}
                 error={errors.length}
-                placeholder="Enter length"
-                suffix="m"
+                placeholder={`Enter length`}
+                suffix={lengthSuffix}
               />
 
               <InputField
-                label="Width in M (#)"
+                label={`Width in ${lengthUnitLabel} (#)`}
                 value={width}
                 onChange={(e) => setWidth(e.target.value)}
                 error={errors.width}
-                placeholder="Enter width"
-                suffix="m"
+                placeholder={`Enter width`}
+                suffix={lengthSuffix}
               />
 
               {/* Advanced Inputs */}
@@ -258,12 +297,13 @@ const PowderCoatingCalculator = () => {
                   </h3>
 
                   <InputField
-                    label="Coating Thickness (microns)"
+                    label="Coating Thickness (mils)"
                     value={thickness}
                     onChange={(e) => setThickness(e.target.value)}
                     error={errors.thickness}
-                    placeholder="60"
-                    suffix="μm"
+                    placeholder="2.0"
+                    suffix="mils"
+                    step="0.1"
                   />
 
                   <InputField
@@ -271,7 +311,7 @@ const PowderCoatingCalculator = () => {
                     value={efficiency}
                     onChange={(e) => setEfficiency(e.target.value)}
                     error={errors.efficiency}
-                    placeholder="65"
+                    placeholder="60"
                     suffix="%"
                   />
 
@@ -281,7 +321,8 @@ const PowderCoatingCalculator = () => {
                     onChange={(e) => setSpecificGravity(e.target.value)}
                     error={errors.specificGravity}
                     placeholder="1.5"
-                    suffix="g/cm³"
+                    suffix="sg"
+                    step="0.1"
                   />
                 </div>
               )}
@@ -326,7 +367,8 @@ const PowderCoatingCalculator = () => {
                       </h3>
                     </div>
                     <p className="text-3xl font-bold text-blue-600">
-                      {results.area} m²
+                      {results.area}{" "}
+                      <span className="text-xl">{areaUnitLabel}</span>
                     </p>
                   </div>
 
@@ -338,7 +380,8 @@ const PowderCoatingCalculator = () => {
                       </h3>
                     </div>
                     <p className="text-3xl font-bold text-green-600">
-                      {results.powderNeeded} {unit}
+                      {results.powderNeeded}{" "}
+                      <span className="text-xl uppercase">{unit}</span>
                     </p>
                   </div>
 
@@ -350,7 +393,8 @@ const PowderCoatingCalculator = () => {
                       </h3>
                     </div>
                     <p className="text-3xl font-bold text-purple-600">
-                      {results.coverageRate} m²/kg
+                      {results.coverageRate}{" "}
+                      <span className="text-xl">{covUnitLabel}</span>
                     </p>
                   </div>
                 </div>
@@ -365,7 +409,7 @@ const PowderCoatingCalculator = () => {
                       <div>
                         <span className="text-gray-600">Thickness:</span>
                         <span className="font-medium ml-2">
-                          {results.thickness} μm
+                          {results.thickness} mils
                         </span>
                       </div>
                       <div>
@@ -377,13 +421,13 @@ const PowderCoatingCalculator = () => {
                       <div>
                         <span className="text-gray-600">Specific Gravity:</span>
                         <span className="font-medium ml-2">
-                          {results.specificGravity} g/cm³
+                          {results.specificGravity}
                         </span>
                       </div>
                       <div>
-                        <span className="text-gray-600">Unit:</span>
-                        <span className="font-medium ml-2">
-                          {unit.toUpperCase()}
+                        <span className="text-gray-600">Formula Standard:</span>
+                        <span className="font-medium ml-2 text-xs">
+                          192.3 sq ft/lb
                         </span>
                       </div>
                     </div>
@@ -398,21 +442,20 @@ const PowderCoatingCalculator = () => {
                   <ul className="space-y-2 text-sm text-yellow-800">
                     <li>
                       • Always order 10-15% extra powder to account for waste
-                      and touch-ups
+                      and touch-ups.
                     </li>
                     <li>
-                      • Transfer efficiency varies by equipment and operator
-                      skill (30-80%)
+                      • Transfer efficiency varies heavily by equipment and
+                      operator skill (usually 30-80%).
                     </li>
-                    <li>• Complex geometries may require additional powder</li>
-                    <li>• Consider primer requirements for better adhesion</li>
+                    <li>• Complex geometries may require additional powder.</li>
                   </ul>
                 </div>
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center h-64 text-gray-500">
                 <Calculator className="w-16 h-16 mb-4 text-gray-300" />
-                <p className="text-lg">
+                <p className="text-lg text-center px-4">
                   Enter dimensions and click calculate to see results
                 </p>
               </div>
