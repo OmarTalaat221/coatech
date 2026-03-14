@@ -277,541 +277,541 @@ const CertificationPage = () => {
       ],
       correct: "A",
     },
-    // {
-    //   id: 4,
-    //   question:
-    //     "How can color contamination be prevented during powder coating?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "By thoroughly cleaning equipment between color changes.",
-    //     },
-    //     {
-    //       value: "B",
-    //       text: "By increasing powder flow to cover previous colors.",
-    //     },
-    //     { value: "C", text: "By using thicker powder layers." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 5,
-    //   question: "What causes the Faraday Cage effect in powder coating?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "Powder struggles to coat sharp corners and recessed areas.",
-    //     },
-    //     { value: "B", text: "Incorrect oven curing temperature." },
-    //     { value: "C", text: "Poor airflow in the spray booth." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 6,
-    //   question:
-    //     "Which curing method is most suitable for heat-sensitive materials?",
-    //   options: [
-    //     { value: "A", text: "UV-curable powder coatings." },
-    //     { value: "B", text: "Conventional high-temperature ovens." },
-    //     { value: "C", text: "Infrared curing at high temperatures." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 7,
-    //   question: "How can poor edge coverage in powder coating be minimized?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "By adjusting spray gun angle and using slower application speed.",
-    //     },
-    //     { value: "B", text: "By applying extra powder in recessed areas." },
-    //     { value: "C", text: "By skipping surface preparation steps." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 8,
-    //   question: "What is a common cause of pinholes in powder-coated surfaces?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "Outgassing from porous substrates during curing.",
-    //     },
-    //     { value: "B", text: "Excessive powder application." },
-    //     { value: "C", text: "Using powder with large particles." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 9,
-    //   question:
-    //     "Which factor has the greatest impact on powder transfer efficiency?",
-    //   options: [
-    //     { value: "A", text: "Proper grounding of parts during application." },
-    //     { value: "B", text: "Increasing powder flow rate." },
-    //     { value: "C", text: "Using thicker powder coatings." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 10,
-    //   question: "What is the main advantage of using a powder recovery system?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "It recycles overspray, reducing material waste and costs.",
-    //     },
-    //     { value: "B", text: "It increases curing speed." },
-    //     { value: "C", text: "It enhances powder adhesion to metal surfaces." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 11,
-    //   question:
-    //     "What is the ideal humidity condition for powder coating storage?",
-    //   options: [
-    //     { value: "A", text: "High humidity to maintain powder softness." },
-    //     { value: "B", text: "Low humidity to prevent powder clumping." },
-    //     { value: "C", text: "Moderate humidity to balance flow and adhesion." },
-    //   ],
-    //   correct: "B",
-    // },
-    // {
-    //   id: 12,
-    //   question: "Which coating is best for exterior durability?",
-    //   options: [
-    //     { value: "A", text: "Super durable polyester powder coatings." },
-    //     { value: "B", text: "Epoxy powder coatings." },
-    //     { value: "C", text: "Thermoplastic powder coatings." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 13,
-    //   question: "What is the main reason for poor adhesion in powder coating?",
-    //   options: [
-    //     { value: "A", text: "Improper surface preparation." },
-    //     { value: "B", text: "Excessive oven temperature." },
-    //     { value: "C", text: "High powder flow rate." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 14,
-    //   question: "How does overspray recovery improve operational costs?",
-    //   options: [
-    //     { value: "A", text: "By reducing material waste." },
-    //     { value: "B", text: "By increasing curing time." },
-    //     { value: "C", text: "By reducing the need for pretreatment." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 15,
-    //   question: "Which pretreatment is best for aluminum substrates?",
-    //   options: [
-    //     { value: "A", text: "Zinc phosphate." },
-    //     { value: "B", text: "Chrome conversion coating." },
-    //     { value: "C", text: "Alkaline cleaning." },
-    //   ],
-    //   correct: "B",
-    // },
-    // {
-    //   id: 16,
-    //   question: "What typically causes an orange peel texture?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "Incorrect curing temperature or poor powder flow.",
-    //     },
-    //     { value: "B", text: "Excessive surface pretreatment." },
-    //     { value: "C", text: "High humidity during curing." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 17,
-    //   question: "What is the benefit of using a dry-off oven?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "It removes moisture from parts before powder coating.",
-    //     },
-    //     { value: "B", text: "It cures powder coatings." },
-    //     { value: "C", text: "It melts powder onto metal surfaces." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 18,
-    //   question: "How is film thickness measured in powder coating?",
-    //   options: [
-    //     { value: "A", text: "Dry film thickness gauge." },
-    //     { value: "B", text: "Hardness tester." },
-    //     { value: "C", text: "Gloss meter." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 19,
-    //   question: "What is the typical curing temperature for powder coatings?",
-    //   options: [
-    //     { value: "A", text: "160°C to 220°C (320°F to 428°F)." },
-    //     { value: "B", text: "80°C to 100°C (176°F to 212°F)." },
-    //     { value: "C", text: "300°C to 350°C (572°F to 662°F)." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 20,
-    //   question: "What causes powder clumping during application?",
-    //   options: [
-    //     { value: "A", text: "High humidity in storage." },
-    //     { value: "B", text: "Excessive powder flow rate." },
-    //     { value: "C", text: "Low oven temperature." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 21,
-    //   question: "Which factor can improve transfer efficiency?",
-    //   options: [
-    //     { value: "A", text: "Proper grounding of parts." },
-    //     { value: "B", text: "Increasing powder flow." },
-    //     { value: "C", text: "Decreasing spray gun voltage." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 22,
-    //   question: "How can sharp edges be coated effectively?",
-    //   options: [
-    //     { value: "A", text: "By adjusting gun angle and air pressure." },
-    //     { value: "B", text: "By spraying at a higher voltage." },
-    //     { value: "C", text: "By reducing powder flow rate." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 23,
-    //   question: "What defect results from under-curing?",
-    //   options: [
-    //     { value: "A", text: "Poor adhesion and durability." },
-    //     { value: "B", text: "Excessive gloss." },
-    //     { value: "C", text: "High edge coverage." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 24,
-    //   question: "What is the most energy-efficient curing method?",
-    //   options: [
-    //     { value: "A", text: "Infrared curing ovens." },
-    //     { value: "B", text: "Gas convection ovens." },
-    //     { value: "C", text: "High-temperature batch ovens." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 25,
-    //   question: "Why is compressed air quality important?",
-    //   options: [
-    //     { value: "A", text: "Contaminants can cause coating defects." },
-    //     { value: "B", text: "It speeds up powder flow." },
-    //     { value: "C", text: "It reduces curing time." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 26,
-    //   question: "What causes powder coating to sag?",
-    //   options: [
-    //     { value: "A", text: "Excessive film thickness." },
-    //     { value: "B", text: "Low oven temperature." },
-    //     { value: "C", text: "Poor grounding." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 27,
-    //   question: "What defect is caused by poor pretreatment?",
-    //   options: [
-    //     { value: "A", text: "Poor adhesion." },
-    //     { value: "B", text: "Gloss reduction." },
-    //     { value: "C", text: "Higher film thickness." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 28,
-    //   question: "Which coating is best for corrosion resistance?",
-    //   options: [
-    //     { value: "A", text: "Epoxy powder coatings." },
-    //     { value: "B", text: "Polyester powder coatings." },
-    //     { value: "C", text: "Acrylic powder coatings." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 29,
-    //   question: "How can powder coating waste be minimized?",
-    //   options: [
-    //     { value: "A", text: "Using powder recovery systems." },
-    //     { value: "B", text: "Applying thicker layers." },
-    //     { value: "C", text: "Skipping pretreatment." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 30,
-    //   question: "Which system is best for high-volume production?",
-    //   options: [
-    //     { value: "A", text: "Conveyorized powder coating systems." },
-    //     { value: "B", text: "Batch ovens." },
-    //     { value: "C", text: "Manual spray booths." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 31,
-    //   question:
-    //     "What is the purpose of using a fluidized bed in powder coating?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "To evenly distribute powder onto parts using air pressure.",
-    //     },
-    //     { value: "B", text: "To cure the powder coating faster." },
-    //     { value: "C", text: "To store powder coating material." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 32,
-    //   question: "Which factor most influences powder flow during application?",
-    //   options: [
-    //     { value: "A", text: "Ambient humidity and temperature." },
-    //     { value: "B", text: "Powder color." },
-    //     { value: "C", text: "Curing oven size." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 33,
-    //   question: "What happens if the curing temperature is too low?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "The coating will not fully cure, resulting in poor adhesion.",
-    //     },
-    //     { value: "B", text: "The coating will become too glossy." },
-    //     {
-    //       value: "C",
-    //       text: "The powder will over-fuse, creating a rough surface.",
-    //     },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 34,
-    //   question:
-    //     "What is the best way to prevent pinholes in a powder-coated surface?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "Pre-baking porous substrates to remove trapped gases.",
-    //     },
-    //     { value: "B", text: "Increasing powder thickness." },
-    //     { value: "C", text: "Applying powder in multiple coats." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 35,
-    //   question: "What role does conveyor speed play in powder coating?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "It controls how long parts are exposed to heat for curing.",
-    //     },
-    //     { value: "B", text: "It increases powder adhesion." },
-    //     { value: "C", text: "It prevents color contamination." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 36,
-    //   question:
-    //     "Which type of powder coating is best for high-impact resistance?",
-    //   options: [
-    //     { value: "A", text: "Thermoplastic powder coatings." },
-    //     { value: "B", text: "Epoxy powder coatings." },
-    //     { value: "C", text: "Polyester powder coatings." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 37,
-    //   question: "What can lead to poor powder fluidization in the hopper?",
-    //   options: [
-    //     { value: "A", text: "Moisture contamination in the powder." },
-    //     { value: "B", text: "Higher gun voltage." },
-    //     { value: "C", text: "Reduced oven temperature." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 38,
-    //   question: "How can back-ionization be minimized during powder coating?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "By lowering the electrostatic voltage and adjusting spray distance.",
-    //     },
-    //     { value: "B", text: "By increasing powder flow rate." },
-    //     { value: "C", text: "By spraying multiple layers." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 39,
-    //   question:
-    //     "What is the most common cause of color variation in powder coating?",
-    //   options: [
-    //     { value: "A", text: "Inconsistent application thickness." },
-    //     { value: "B", text: "Using high-temperature curing." },
-    //     { value: "C", text: "Excessive air pressure in the spray gun." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 40,
-    //   question: "Why is pre-treatment critical for powder coating adhesion?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "It removes oils, rust, and contaminants from the surface.",
-    //     },
-    //     { value: "B", text: "It adds extra gloss to the coating." },
-    //     { value: "C", text: "It reduces curing time." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 41,
-    //   question: "What safety measure is critical in powder coating operations?",
-    //   options: [
-    //     { value: "A", text: "Proper grounding of all equipment." },
-    //     { value: "B", text: "Increasing powder flow rate." },
-    //     { value: "C", text: "Skipping routine maintenance checks." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 42,
-    //   question: "Which coating is most suitable for chemical resistance?",
-    //   options: [
-    //     { value: "A", text: "Epoxy powder coatings." },
-    //     { value: "B", text: "Polyester powder coatings." },
-    //     { value: "C", text: "Acrylic powder coatings." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 43,
-    //   question: "What does over-curing powder coating typically result in?",
-    //   options: [
-    //     { value: "A", text: "Discoloration and reduced flexibility." },
-    //     { value: "B", text: "Improved adhesion." },
-    //     { value: "C", text: "Increased corrosion resistance." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 44,
-    //   question: "Which factor influences the gloss level of a powder coating?",
-    //   options: [
-    //     { value: "A", text: "Powder formulation and curing temperature." },
-    //     { value: "B", text: "Spray gun angle." },
-    //     { value: "C", text: "Conveyor speed." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 45,
-    //   question:
-    //     "What problem occurs if powder buildup happens in the spray booth?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "Increased risk of contamination and poor finish quality.",
-    //     },
-    //     { value: "B", text: "Faster curing process." },
-    //     { value: "C", text: "Enhanced powder adhesion." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 46,
-    //   question: "Which powder coating defect results from oil contamination?",
-    //   options: [
-    //     { value: "A", text: "Fish eyes or craters in the coating." },
-    //     { value: "B", text: "Excessive gloss." },
-    //     { value: "C", text: "Pinholes." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 47,
-    //   question: "How can faster color changes be achieved in powder coating?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "Using quick-clean spray booths and dedicated spray guns.",
-    //     },
-    //     { value: "B", text: "Increasing powder flow rate." },
-    //     { value: "C", text: "Applying thicker powder layers." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 48,
-    //   question:
-    //     "What effect does using the wrong nozzle size have on coating quality?",
-    //   options: [
-    //     { value: "A", text: "Uneven coating thickness and poor coverage." },
-    //     { value: "B", text: "Faster curing time." },
-    //     { value: "C", text: "Improved adhesion." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 49,
-    //   question:
-    //     "How can excessive powder buildup on hooks and hangers be prevented?",
-    //   options: [
-    //     { value: "A", text: "Regular cleaning and maintenance." },
-    //     { value: "B", text: "Increasing spray gun voltage." },
-    //     { value: "C", text: "Reducing oven temperature." },
-    //   ],
-    //   correct: "A",
-    // },
-    // {
-    //   id: 50,
-    //   question: "What happens if powder coating is applied too thickly?",
-    //   options: [
-    //     {
-    //       value: "A",
-    //       text: "It can lead to poor adhesion, sagging, and uneven curing.",
-    //     },
-    //     { value: "B", text: "It improves surface smoothness." },
-    //     { value: "C", text: "It reduces energy consumption during curing." },
-    //   ],
-    //   correct: "A",
-    // },
+    {
+      id: 4,
+      question:
+        "How can color contamination be prevented during powder coating?",
+      options: [
+        {
+          value: "A",
+          text: "By thoroughly cleaning equipment between color changes.",
+        },
+        {
+          value: "B",
+          text: "By increasing powder flow to cover previous colors.",
+        },
+        { value: "C", text: "By using thicker powder layers." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 5,
+      question: "What causes the Faraday Cage effect in powder coating?",
+      options: [
+        {
+          value: "A",
+          text: "Powder struggles to coat sharp corners and recessed areas.",
+        },
+        { value: "B", text: "Incorrect oven curing temperature." },
+        { value: "C", text: "Poor airflow in the spray booth." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 6,
+      question:
+        "Which curing method is most suitable for heat-sensitive materials?",
+      options: [
+        { value: "A", text: "UV-curable powder coatings." },
+        { value: "B", text: "Conventional high-temperature ovens." },
+        { value: "C", text: "Infrared curing at high temperatures." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 7,
+      question: "How can poor edge coverage in powder coating be minimized?",
+      options: [
+        {
+          value: "A",
+          text: "By adjusting spray gun angle and using slower application speed.",
+        },
+        { value: "B", text: "By applying extra powder in recessed areas." },
+        { value: "C", text: "By skipping surface preparation steps." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 8,
+      question: "What is a common cause of pinholes in powder-coated surfaces?",
+      options: [
+        {
+          value: "A",
+          text: "Outgassing from porous substrates during curing.",
+        },
+        { value: "B", text: "Excessive powder application." },
+        { value: "C", text: "Using powder with large particles." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 9,
+      question:
+        "Which factor has the greatest impact on powder transfer efficiency?",
+      options: [
+        { value: "A", text: "Proper grounding of parts during application." },
+        { value: "B", text: "Increasing powder flow rate." },
+        { value: "C", text: "Using thicker powder coatings." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 10,
+      question: "What is the main advantage of using a powder recovery system?",
+      options: [
+        {
+          value: "A",
+          text: "It recycles overspray, reducing material waste and costs.",
+        },
+        { value: "B", text: "It increases curing speed." },
+        { value: "C", text: "It enhances powder adhesion to metal surfaces." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 11,
+      question:
+        "What is the ideal humidity condition for powder coating storage?",
+      options: [
+        { value: "A", text: "High humidity to maintain powder softness." },
+        { value: "B", text: "Low humidity to prevent powder clumping." },
+        { value: "C", text: "Moderate humidity to balance flow and adhesion." },
+      ],
+      correct: "B",
+    },
+    {
+      id: 12,
+      question: "Which coating is best for exterior durability?",
+      options: [
+        { value: "A", text: "Super durable polyester powder coatings." },
+        { value: "B", text: "Epoxy powder coatings." },
+        { value: "C", text: "Thermoplastic powder coatings." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 13,
+      question: "What is the main reason for poor adhesion in powder coating?",
+      options: [
+        { value: "A", text: "Improper surface preparation." },
+        { value: "B", text: "Excessive oven temperature." },
+        { value: "C", text: "High powder flow rate." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 14,
+      question: "How does overspray recovery improve operational costs?",
+      options: [
+        { value: "A", text: "By reducing material waste." },
+        { value: "B", text: "By increasing curing time." },
+        { value: "C", text: "By reducing the need for pretreatment." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 15,
+      question: "Which pretreatment is best for aluminum substrates?",
+      options: [
+        { value: "A", text: "Zinc phosphate." },
+        { value: "B", text: "Chrome conversion coating." },
+        { value: "C", text: "Alkaline cleaning." },
+      ],
+      correct: "B",
+    },
+    {
+      id: 16,
+      question: "What typically causes an orange peel texture?",
+      options: [
+        {
+          value: "A",
+          text: "Incorrect curing temperature or poor powder flow.",
+        },
+        { value: "B", text: "Excessive surface pretreatment." },
+        { value: "C", text: "High humidity during curing." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 17,
+      question: "What is the benefit of using a dry-off oven?",
+      options: [
+        {
+          value: "A",
+          text: "It removes moisture from parts before powder coating.",
+        },
+        { value: "B", text: "It cures powder coatings." },
+        { value: "C", text: "It melts powder onto metal surfaces." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 18,
+      question: "How is film thickness measured in powder coating?",
+      options: [
+        { value: "A", text: "Dry film thickness gauge." },
+        { value: "B", text: "Hardness tester." },
+        { value: "C", text: "Gloss meter." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 19,
+      question: "What is the typical curing temperature for powder coatings?",
+      options: [
+        { value: "A", text: "160°C to 220°C (320°F to 428°F)." },
+        { value: "B", text: "80°C to 100°C (176°F to 212°F)." },
+        { value: "C", text: "300°C to 350°C (572°F to 662°F)." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 20,
+      question: "What causes powder clumping during application?",
+      options: [
+        { value: "A", text: "High humidity in storage." },
+        { value: "B", text: "Excessive powder flow rate." },
+        { value: "C", text: "Low oven temperature." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 21,
+      question: "Which factor can improve transfer efficiency?",
+      options: [
+        { value: "A", text: "Proper grounding of parts." },
+        { value: "B", text: "Increasing powder flow." },
+        { value: "C", text: "Decreasing spray gun voltage." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 22,
+      question: "How can sharp edges be coated effectively?",
+      options: [
+        { value: "A", text: "By adjusting gun angle and air pressure." },
+        { value: "B", text: "By spraying at a higher voltage." },
+        { value: "C", text: "By reducing powder flow rate." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 23,
+      question: "What defect results from under-curing?",
+      options: [
+        { value: "A", text: "Poor adhesion and durability." },
+        { value: "B", text: "Excessive gloss." },
+        { value: "C", text: "High edge coverage." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 24,
+      question: "What is the most energy-efficient curing method?",
+      options: [
+        { value: "A", text: "Infrared curing ovens." },
+        { value: "B", text: "Gas convection ovens." },
+        { value: "C", text: "High-temperature batch ovens." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 25,
+      question: "Why is compressed air quality important?",
+      options: [
+        { value: "A", text: "Contaminants can cause coating defects." },
+        { value: "B", text: "It speeds up powder flow." },
+        { value: "C", text: "It reduces curing time." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 26,
+      question: "What causes powder coating to sag?",
+      options: [
+        { value: "A", text: "Excessive film thickness." },
+        { value: "B", text: "Low oven temperature." },
+        { value: "C", text: "Poor grounding." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 27,
+      question: "What defect is caused by poor pretreatment?",
+      options: [
+        { value: "A", text: "Poor adhesion." },
+        { value: "B", text: "Gloss reduction." },
+        { value: "C", text: "Higher film thickness." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 28,
+      question: "Which coating is best for corrosion resistance?",
+      options: [
+        { value: "A", text: "Epoxy powder coatings." },
+        { value: "B", text: "Polyester powder coatings." },
+        { value: "C", text: "Acrylic powder coatings." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 29,
+      question: "How can powder coating waste be minimized?",
+      options: [
+        { value: "A", text: "Using powder recovery systems." },
+        { value: "B", text: "Applying thicker layers." },
+        { value: "C", text: "Skipping pretreatment." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 30,
+      question: "Which system is best for high-volume production?",
+      options: [
+        { value: "A", text: "Conveyorized powder coating systems." },
+        { value: "B", text: "Batch ovens." },
+        { value: "C", text: "Manual spray booths." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 31,
+      question:
+        "What is the purpose of using a fluidized bed in powder coating?",
+      options: [
+        {
+          value: "A",
+          text: "To evenly distribute powder onto parts using air pressure.",
+        },
+        { value: "B", text: "To cure the powder coating faster." },
+        { value: "C", text: "To store powder coating material." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 32,
+      question: "Which factor most influences powder flow during application?",
+      options: [
+        { value: "A", text: "Ambient humidity and temperature." },
+        { value: "B", text: "Powder color." },
+        { value: "C", text: "Curing oven size." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 33,
+      question: "What happens if the curing temperature is too low?",
+      options: [
+        {
+          value: "A",
+          text: "The coating will not fully cure, resulting in poor adhesion.",
+        },
+        { value: "B", text: "The coating will become too glossy." },
+        {
+          value: "C",
+          text: "The powder will over-fuse, creating a rough surface.",
+        },
+      ],
+      correct: "A",
+    },
+    {
+      id: 34,
+      question:
+        "What is the best way to prevent pinholes in a powder-coated surface?",
+      options: [
+        {
+          value: "A",
+          text: "Pre-baking porous substrates to remove trapped gases.",
+        },
+        { value: "B", text: "Increasing powder thickness." },
+        { value: "C", text: "Applying powder in multiple coats." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 35,
+      question: "What role does conveyor speed play in powder coating?",
+      options: [
+        {
+          value: "A",
+          text: "It controls how long parts are exposed to heat for curing.",
+        },
+        { value: "B", text: "It increases powder adhesion." },
+        { value: "C", text: "It prevents color contamination." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 36,
+      question:
+        "Which type of powder coating is best for high-impact resistance?",
+      options: [
+        { value: "A", text: "Thermoplastic powder coatings." },
+        { value: "B", text: "Epoxy powder coatings." },
+        { value: "C", text: "Polyester powder coatings." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 37,
+      question: "What can lead to poor powder fluidization in the hopper?",
+      options: [
+        { value: "A", text: "Moisture contamination in the powder." },
+        { value: "B", text: "Higher gun voltage." },
+        { value: "C", text: "Reduced oven temperature." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 38,
+      question: "How can back-ionization be minimized during powder coating?",
+      options: [
+        {
+          value: "A",
+          text: "By lowering the electrostatic voltage and adjusting spray distance.",
+        },
+        { value: "B", text: "By increasing powder flow rate." },
+        { value: "C", text: "By spraying multiple layers." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 39,
+      question:
+        "What is the most common cause of color variation in powder coating?",
+      options: [
+        { value: "A", text: "Inconsistent application thickness." },
+        { value: "B", text: "Using high-temperature curing." },
+        { value: "C", text: "Excessive air pressure in the spray gun." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 40,
+      question: "Why is pre-treatment critical for powder coating adhesion?",
+      options: [
+        {
+          value: "A",
+          text: "It removes oils, rust, and contaminants from the surface.",
+        },
+        { value: "B", text: "It adds extra gloss to the coating." },
+        { value: "C", text: "It reduces curing time." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 41,
+      question: "What safety measure is critical in powder coating operations?",
+      options: [
+        { value: "A", text: "Proper grounding of all equipment." },
+        { value: "B", text: "Increasing powder flow rate." },
+        { value: "C", text: "Skipping routine maintenance checks." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 42,
+      question: "Which coating is most suitable for chemical resistance?",
+      options: [
+        { value: "A", text: "Epoxy powder coatings." },
+        { value: "B", text: "Polyester powder coatings." },
+        { value: "C", text: "Acrylic powder coatings." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 43,
+      question: "What does over-curing powder coating typically result in?",
+      options: [
+        { value: "A", text: "Discoloration and reduced flexibility." },
+        { value: "B", text: "Improved adhesion." },
+        { value: "C", text: "Increased corrosion resistance." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 44,
+      question: "Which factor influences the gloss level of a powder coating?",
+      options: [
+        { value: "A", text: "Powder formulation and curing temperature." },
+        { value: "B", text: "Spray gun angle." },
+        { value: "C", text: "Conveyor speed." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 45,
+      question:
+        "What problem occurs if powder buildup happens in the spray booth?",
+      options: [
+        {
+          value: "A",
+          text: "Increased risk of contamination and poor finish quality.",
+        },
+        { value: "B", text: "Faster curing process." },
+        { value: "C", text: "Enhanced powder adhesion." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 46,
+      question: "Which powder coating defect results from oil contamination?",
+      options: [
+        { value: "A", text: "Fish eyes or craters in the coating." },
+        { value: "B", text: "Excessive gloss." },
+        { value: "C", text: "Pinholes." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 47,
+      question: "How can faster color changes be achieved in powder coating?",
+      options: [
+        {
+          value: "A",
+          text: "Using quick-clean spray booths and dedicated spray guns.",
+        },
+        { value: "B", text: "Increasing powder flow rate." },
+        { value: "C", text: "Applying thicker powder layers." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 48,
+      question:
+        "What effect does using the wrong nozzle size have on coating quality?",
+      options: [
+        { value: "A", text: "Uneven coating thickness and poor coverage." },
+        { value: "B", text: "Faster curing time." },
+        { value: "C", text: "Improved adhesion." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 49,
+      question:
+        "How can excessive powder buildup on hooks and hangers be prevented?",
+      options: [
+        { value: "A", text: "Regular cleaning and maintenance." },
+        { value: "B", text: "Increasing spray gun voltage." },
+        { value: "C", text: "Reducing oven temperature." },
+      ],
+      correct: "A",
+    },
+    {
+      id: 50,
+      question: "What happens if powder coating is applied too thickly?",
+      options: [
+        {
+          value: "A",
+          text: "It can lead to poor adhesion, sagging, and uneven curing.",
+        },
+        { value: "B", text: "It improves surface smoothness." },
+        { value: "C", text: "It reduces energy consumption during curing." },
+      ],
+      correct: "A",
+    },
   ];
 
   const getCertificate = async (finalGrade, customName = null) => {
@@ -832,7 +832,7 @@ const CertificationPage = () => {
       if (res.data.status === "success") {
         setHasCertificate(true);
         window.localStorage.setItem(`has_certificate_${user.user_id}`, "true");
-        setShowNameModal(false);
+        setShowNameModal(false); // أغلق المودال فقط عند النجاح
 
         Swal.fire({
           title: "Congratulations! 🎉",
@@ -842,21 +842,28 @@ const CertificationPage = () => {
           confirmButtonColor: "#dc2626",
         });
       } else {
+        // لا تغلق المودال - فقط اعرض رسالة الخطأ
         Swal.fire({
-          title: "Quiz Submitted",
-          text: res.data.message,
-          icon: "success",
+          title: "Error",
+          text: res.data.message || "Please try a different name",
+          icon: "error",
           confirmButtonColor: "#dc2626",
         });
-        setShowNameModal(false);
+        // امسح حقل الاسم ليتمكن المستخدم من إدخال اسم جديد
+        setCertificateName("");
       }
     } catch (error) {
+      // لا تغلق المودال عند حدوث خطأ
       Swal.fire({
-        title: "Quiz Submitted",
-        text: error.response?.data?.message || "An error occurred",
-        icon: "success",
+        title: "Error",
+        text:
+          error.response?.data?.message ||
+          "An error occurred. Please try again with a different name.",
+        icon: "error",
         confirmButtonColor: "#dc2626",
       });
+      // امسح حقل الاسم ليتمكن المستخدم من إدخال اسم جديد
+      setCertificateName("");
     } finally {
       setCertificateLoading(false);
     }
